@@ -116,11 +116,64 @@ function Icon({ name, size=20 }) {
     wallet:<><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h4M2 9h20"/></>,
     guide:<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>,
     mobile:<><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></>,
+    download:<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>
 }
 
 function money(value){ return `₹${value.toLocaleString('en-IN')}` }
+
+function downloadTicket(ticket){
+  const clean=value=>String(value??'').replace(/[^\x20-\x7E]/g,'?').replace(/([\\()])/g,'\\$1')
+  const text=(value,x,y,size,color='0.09 0.20 0.30')=>`BT /F1 ${size} Tf ${color} rg ${x} ${y} Td (${clean(value)}) Tj ET`
+  const passengers=ticket.passengerDetails?.length?ticket.passengerDetails:[{name:ticket.passengerName,age:ticket.passengerAge}]
+  const commands=[
+    'q 0.09 0.20 0.30 rg 0 760 595 82 re f Q',
+    'q 0.65 0.84 0.95 RG 2 w 55 791 m 70 806 l 85 791 l 70 776 l h S Q',
+    'q 0.65 0.84 0.95 rg 70 801 m 76 784 l 64 790 l h f Q',
+    text('TravelGo',98,790,24,'1 1 1'),
+    text('DEMO E-TICKET',414,792,12,'1 1 1'),
+    text('DEMO TICKET - NOT VALID FOR TRAVEL',45,735,10,'0.73 0.39 0.20'),
+    text(`Booking reference: ${ticket.id}`,45,711,12),
+    text(ticket.name,45,680,20),
+    text(`Route: ${ticket.location||'Not applicable'}`,45,649,12),
+    text(`Travel date: ${ticket.date}`,45,624,12),
+    text(`Transport: ${ticket.kind}`,45,599,12),
+    text(`Selected seats: ${ticket.seatNumbers?.join(', ')||'Not applicable'}`,45,574,12),
+    text('TRAVELLERS',45,535,11,'0.09 0.46 0.68'),
+    ...passengers.map((passenger,index)=>text(`${index+1}. ${passenger.name||'Traveller'}${passenger.age?` - Age ${passenger.age}`:''}`,55,510-index*21,11)),
+    text(`Travellers: ${ticket.travellers}`,45,365,12),
+    text(`Fare per traveller: INR ${Number(ticket.pricePerTraveller||0).toLocaleString('en-IN')}`,45,340,12),
+    'q 0.93 0.96 0.97 rg 40 282 515 38 re f Q',
+    text(`TOTAL AMOUNT: INR ${Number(ticket.totalAmount||0).toLocaleString('en-IN')}`,55,296,15),
+    text('This is a demo booking. No payment was collected and no real reservation was made.',45,245,9,'0.42 0.51 0.58'),
+  ].join('\n')
+  const objects=[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${commands.length} >>\nstream\n${commands}\nendstream`,
+  ]
+  let pdf='%PDF-1.4\n'
+  const offsets=[0]
+  objects.forEach((object,index)=>{
+    offsets.push(pdf.length)
+    pdf+=`${index+1} 0 obj\n${object}\nendobj\n`
+  })
+  const xrefOffset=pdf.length
+  pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`
+  offsets.slice(1).forEach(offset=>{pdf+=`${String(offset).padStart(10,'0')} 00000 n \n`})
+  pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
+  const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}))
+  const link=document.createElement('a')
+  link.href=url
+  link.download=`TravelGo-${ticket.id}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
 
 export default function App(){
   return /^\/admin\/?$/.test(window.location.pathname)?<AdminPortal/>:<TravellerApp/>
@@ -134,6 +187,7 @@ function TravellerApp(){
   const [authMode,setAuthMode]=useState('login')
   const [query,setQuery]=useState('')
   const [origin,setOrigin]=useState('')
+  const [destination,setDestination]=useState('')
   const [travellers,setTravellers]=useState('1')
   const [routeSearched,setRouteSearched]=useState(false)
   const [travelDate,setTravelDate]=useState('')
@@ -141,6 +195,7 @@ function TravellerApp(){
   const [favorites,setFavorites]=useState(()=>JSON.parse(localStorage.getItem('travelgo-favorites')||'[]'))
   const [bookings,setBookings]=useState(()=>JSON.parse(localStorage.getItem('travelgo-bookings')||'[]'))
   const [booking,setBooking]=useState(null)
+  const [ticketBooking,setTicketBooking]=useState(null)
   const [user,setUser]=useState(()=>JSON.parse(localStorage.getItem('travelgo-user')||'null'))
   const [filters,setFilters]=useState({ type:'All', budget:'All' })
   const [checklist,setChecklist]=useState(()=>JSON.parse(localStorage.getItem('travelgo-checklist')||'[true,false,false,false,false]'))
@@ -164,7 +219,12 @@ function TravellerApp(){
     setView(previous); setMenuOpen(false); window.scrollTo({top:0,behavior:'smooth'})
   }
   const toggleFavorite=(name)=>setFavorites(current=>current.includes(name)?current.filter(x=>x!==name):[...current,name])
-  const openBooking=(item)=>setBooking({...item,travelDate,quantity:item.quantity||travellers})
+  const openBooking=(item)=>{
+    const availableSeats=Number(item.availableSeats||item.available||item.quantity||travellers)
+    const quantity=Math.min(Number(item.quantity||travellers),availableSeats)
+    const isHotel=item.kind==='Hotel'
+    setBooking({...item,travelDate,availableSeats,quantity:String(isHotel?quantity:1),selectedSeats:[],step:isHotel?'travellers':'seats'})
+  }
   const searchRoute=()=>{setRouteSearched(true);navigate('transport')}
   const filtered=useMemo(()=>{
     const rawQuery=query.trim()
@@ -188,20 +248,29 @@ function TravellerApp(){
   const confirmBooking=(event)=>{
     event.preventDefault()
     const form=new FormData(event.currentTarget)
+    const passengerNames=form.getAll('passengerName')
+    const passengerAges=form.getAll('passengerAge')
+    const passengerDetails=passengerNames.map((name,index)=>({name,age:passengerAges[index]}))
+    const selectedSeats=form.getAll('seat')
     const item={
       id:`TG-${Date.now().toString().slice(-6)}`,
       name:booking.name,
+      location:booking.location||'',
       date:booking.travelDate||'Not selected',
-      passengerName:form.get('passengerName'),
-      passengerAge:form.get('passengerAge'),
+      passengerName:passengerNames[0]||'',
+      passengerAge:passengerAges[0]||'',
+      passengerDetails,
+      seatNumbers:selectedSeats,
       travellers:form.get('quantity'),
+      pricePerTraveller:Number(booking.price||booking.pricePerNight||0),
+      totalAmount:Number(booking.price||booking.pricePerNight||0)*Number(form.get('quantity')),
       rooms:booking.kind==='Hotel'?form.get('quantity'):undefined,
       seats:booking.kind==='Hotel'?undefined:form.get('quantity'),
       status:'Demo confirmed',
       kind:booking.kind||'Package',
     }
     setBookings(current=>[item,...current])
-    setBooking(null); notify(`${item.id}: sample booking saved`)
+    setBooking(null); setTicketBooking(item)
   }
 
   const logout=()=>{ setUser(null); localStorage.removeItem('travelgo-user'); notify('You have been logged out') }
@@ -222,10 +291,10 @@ function TravellerApp(){
       </header>
 
       {view!=='home'&&<PageTop view={view} goBack={goBack}/>}
-      {view==='home'&&<Home query={query} setQuery={setQuery} origin={origin} setOrigin={setOrigin} travellers={travellers} setTravellers={setTravellers} travelDate={travelDate} setTravelDate={setTravelDate} navigate={navigate} searchRoute={searchRoute} setRouteSearched={setRouteSearched}/>}
-      {view==='explore'&&<Explore filtered={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination}/>}
+      {view==='home'&&<Home navigate={navigate}/>}
+      {view==='explore'&&<Explore filtered={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination} origin={origin} setOrigin={setOrigin} destination={destination} setDestination={setDestination} travelDate={travelDate} setTravelDate={setTravelDate} searchRoute={searchRoute} setRouteSearched={setRouteSearched}/>}
       {view==='nearby'&&<Nearby/>}
-      {view==='transport'&&<Transport openBooking={openBooking} notify={notify} origin={origin} destination={query} travellers={travellers} setOrigin={setOrigin} setDestination={setQuery} setTravellers={setTravellers} routeSearched={routeSearched} setRouteSearched={setRouteSearched}/>}
+      {view==='transport'&&<Transport openBooking={openBooking} notify={notify} origin={origin} destination={destination} travellers={travellers} setOrigin={setOrigin} setDestination={setDestination} setTravellers={setTravellers} routeSearched={routeSearched} setRouteSearched={setRouteSearched}/>}
       {view==='guidelines'&&<Guidelines checklist={checklist} setChecklist={setChecklist} notify={notify}/>}
       {view==='hotels'&&<Hotels openBooking={openBooking} routeSearched={routeSearched}/>}
       {view==='dashboard'&&<Dashboard user={user} bookings={bookings} favorites={favorites} navigate={navigate} logout={logout} setAuthOpen={setAuthOpen}/>}
@@ -282,15 +351,65 @@ function TravellerApp(){
       {booking&&<div className="modal-backdrop" onMouseDown={()=>setBooking(null)}>
         <div className="booking-modal" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setBooking(null)}><Icon name="close"/></button>
-          <span className="section-kicker">Booking summary</span><h2>{booking.name}</h2>
-          <div className="booking-summary"><div><small>Location</small><strong>{booking.location}</strong></div><div><small>{booking.kind==='Hotel'?'Room fare':'Ticket fare'}</small><strong>{money(booking.price||booking.pricePerNight||0)}</strong></div><div><small>Travel date</small><strong>{booking.travelDate||'Not selected on home page'}</strong></div></div>
+          <span className="section-kicker">{booking.step==='seats'?'Step 1 · Choose seats':booking.step==='travellers'?'Step 2 · Traveller count':'Step 3 · Traveller details'}</span><h2>{booking.name}</h2>
+          <div className="booking-summary">{booking.kind==='Hotel'&&<div><small>Location</small><strong>{booking.location}</strong></div>}<div><small>{booking.kind==='Hotel'?'Room fare':'Fare per traveller'}</small><strong>{money(booking.price||booking.pricePerNight||0)}</strong></div><div><small>Travel date</small><strong>{booking.travelDate||'Not selected'}</strong></div><div><small>{booking.kind==='Hotel'?'Available rooms':'Available seats'}</small><strong>{booking.availableSeats||0}</strong></div>{booking.step!=='seats'&&<div><small>Total amount</small><strong>{money(Number(booking.price||booking.pricePerNight||0)*Number(booking.quantity||1))}</strong></div>}</div>
           <p className="demo-note">This is a demonstration. No payment is collected and no real reservation is made.</p>
-          <form onSubmit={confirmBooking}>
-            <label>Passenger name<input name="passengerName" required autoComplete="name" placeholder="Full name"/></label>
-            <label>Passenger age<input name="passengerAge" required type="number" min="1" max="120" placeholder="Age"/></label>
-            <label>{booking.kind==='Hotel'?'Rooms':'Seats'}<select name="quantity" defaultValue={booking.quantity||'1'}><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+          {booking.step==='seats'&&<div className="seat-selection">
+            <p>Choose the seats you would like to reserve.</p>
+            <div className="seat-grid">{Array.from({length:Math.min(24,booking.availableSeats)},(_,index)=>{
+              const seat=booking.kind.startsWith('Flight')?`${Math.floor(index/6)+1}${String.fromCharCode(65+index%6)}`:`${booking.kind.startsWith('Bus')?'B':'T'}${index+1}`
+              const selected=booking.selectedSeats.includes(seat)
+              const seatLimitReached=booking.selectedSeats.length>=6
+              return <button type="button" className={selected?'selected':''} aria-pressed={selected} disabled={!selected&&seatLimitReached} key={seat} onClick={()=>setBooking({...booking,selectedSeats:selected?booking.selectedSeats.filter(item=>item!==seat):[...booking.selectedSeats,seat]})}>{seat}</button>
+            })}</div>
+            <p className="seat-selection-note">{booking.selectedSeats.length} of 6 seats selected · {booking.availableSeats} available</p>
+            <button className="primary-button" type="button" disabled={!booking.selectedSeats.length} onClick={()=>setBooking({...booking,quantity:String(booking.selectedSeats.length),step:'travellers'})}>Continue</button>
+          </div>}
+          {booking.step==='travellers'&&<div className="booking-step">
+            <label>{booking.kind==='Hotel'?'How many rooms?':'How many travellers?'}<select value={booking.quantity||'1'} onChange={event=>setBooking({...booking,quantity:event.target.value})}>{Array.from({length:Math.max(1,Math.min(6,booking.kind==='Hotel'?Number(booking.availableSeats||1):booking.selectedSeats.length))},(_,index)=>index+1).map(count=><option key={count} value={String(count)}>{count} {booking.kind==='Hotel'?(count===1?'room':'rooms'):(count===1?'traveller':'travellers')}</option>)}</select></label>
+            <button className="primary-button" type="button" onClick={()=>setBooking({...booking,step:'passengers'})}>Continue</button>
+          </div>}
+          {booking.step==='passengers'&&<form onSubmit={confirmBooking}>
+            <input type="hidden" name="quantity" value={booking.quantity||'1'}/>
+            {booking.selectedSeats.slice(0,Number(booking.quantity||1)).map(seat=><input key={seat} type="hidden" name="seat" value={seat}/>)}
+            {booking.kind!=='Hotel'&&<p className="selected-seat-summary">Selected seats: {booking.selectedSeats.slice(0,Number(booking.quantity||1)).join(', ')}</p>}
+            <div className="passenger-fields">
+              {Array.from({length:Number(booking.quantity||1)},(_,index)=><div className="passenger-row" key={index}>
+                <strong>Traveller {index+1}</strong>
+                <label>Name<input name="passengerName" required autoComplete={index===0?'name':'off'} placeholder={`Traveller ${index+1} name`}/></label>
+                <label>Age<input name="passengerAge" required type="number" min="1" max="120" placeholder="Age"/></label>
+              </div>)}
+            </div>
             <button className="primary-button" type="submit">Save Demo Booking</button>
-          </form>
+          </form>}
+        </div>
+      </div>}
+      {ticketBooking&&<div className="modal-backdrop ticket-backdrop" onMouseDown={()=>setTicketBooking(null)}>
+        <div className="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-title" onMouseDown={event=>event.stopPropagation()}>
+          <button className="modal-close" onClick={()=>setTicketBooking(null)} aria-label="Close ticket"><Icon name="close"/></button>
+          <article className="travel-ticket">
+            <header className="ticket-header">
+              <div className="ticket-brand"><span className="brand-mark"><Icon name="compass" size={22}/></span><strong>Travel<span>Go</span></strong></div>
+              <span>e-Ticket</span>
+            </header>
+            <div className="ticket-demo-label">Demo booking · Not valid for travel</div>
+            <h2 id="ticket-title">Your ticket is ready</h2>
+            <p className="ticket-reference">{ticketBooking.id} · {ticketBooking.kind}</p>
+            <div className="ticket-route"><small>{ticketBooking.kind==='Hotel'?'Stay':'Route'}</small><strong>{ticketBooking.location||'Travel booking'}</strong></div>
+            <div className="ticket-facts">
+              <div><small>Travel date</small><strong>{ticketBooking.date}</strong></div>
+              <div><small>Travellers</small><strong>{ticketBooking.travellers}</strong></div>
+              <div><small>Seats</small><strong>{ticketBooking.seatNumbers?.join(', ')||'Not assigned'}</strong></div>
+              <div><small>Fare each</small><strong>{money(ticketBooking.pricePerTraveller||0)}</strong></div>
+            </div>
+            <section className="ticket-passengers"><h3>Traveller details</h3>{ticketBooking.passengerDetails.map((passenger,index)=><div key={`${passenger.name}-${index}`}><span>{index+1}. {passenger.name}</span><span>Age {passenger.age}</span></div>)}</section>
+            <div className="ticket-total"><span>Total amount</span><strong>{money(ticketBooking.totalAmount||0)}</strong></div>
+            <p className="ticket-disclaimer">This is a demo booking. No payment was collected and no real reservation was made.</p>
+          </article>
+          <div className="ticket-actions">
+            <button className="primary-button" onClick={()=>downloadTicket(ticketBooking)}><Icon name="download" size={17}/> Download PDF</button>
+            <button className="ticket-done-button" onClick={()=>setTicketBooking(null)}>Done</button>
+          </div>
         </div>
       </div>}
       {toast&&<div className="toast">{toast}</div>}
@@ -326,20 +445,13 @@ function PageTop({view,goBack}){
   </div>
 }
 
-function Home({query,setQuery,origin,setOrigin,travellers,setTravellers,travelDate,setTravelDate,navigate,searchRoute,setRouteSearched}){
+function Home({navigate}){
   return <>
     <section className="hero" id="home">
       <div className="hero-overlay"></div>
       <div className="hero-content container">
         <div className="hero-copy"><span className="eyebrow">Discover the extraordinary</span><h1>Your Journey<br/><em>Starts Here!</em></h1><p>Discover amazing destinations, book unforgettable trips, and explore the world with confidence.</p></div>
-        <form className="search-panel" onSubmit={event=>{event.preventDefault();searchRoute()}}>
-          <label><span><Icon name="pin" size={17}/> From</span><input value={origin} onChange={e=>{setOrigin(e.target.value);setRouteSearched(false)}} list="india-cities" placeholder="Starting city" required/></label>
-          <label><span><Icon name="pin" size={17}/> To / Destination</span><input value={query} onChange={e=>{setQuery(e.target.value);setRouteSearched(false)}} list="india-cities" placeholder="Where are you going?" required/></label>
-          <datalist id="india-cities">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
-          <label><span><Icon name="calendar" size={17}/> Travel date</span><input type="date" value={travelDate} onChange={e=>setTravelDate(e.target.value)}/></label>
-          <label><span><Icon name="users" size={17}/> Travellers</span><select value={travellers} onChange={e=>{setTravellers(e.target.value);setRouteSearched(false)}} required><option value="1">1 Traveller</option><option value="2">2 Travellers</option><option value="3">3 Travellers</option><option value="4">4 Travellers</option><option value="5">5 Travellers</option><option value="6">6 Travellers</option></select></label>
-          <button className="search-button" type="submit"><Icon name="search" size={19}/> Search</button>
-        </form>
+        <button className="home-explore-button" onClick={()=>navigate('explore')}><span className="bubble-font">Explore now</span> <Icon name="arrow" size={19}/></button>
       </div>
     </section>
     <QuoteBanner view="home"/>
@@ -356,15 +468,23 @@ function Home({query,setQuery,origin,setOrigin,travellers,setTravellers,travelDa
 }
 
 function Why(){
-  return <section className="why section"><div className="container why-layout"><div className="why-image"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="Traveller overlooking a mountain landscape"/><div className="experience-badge"><strong>10+</strong><span>Years of<br/>experience</span></div></div><div className="why-copy"><span className="section-kicker">Why choose us</span><h2>Travel beautifully,<br/><em>plan confidently.</em></h2><p>Everything you need for a smooth and memorable journey, thoughtfully brought together in one place.</p><div className="features">{[[ 'shield','Safe & Secure','Protected booking tools and trusted guidance.'],['wallet','Best Value','Transparent prices with no hidden surprises.'],['guide','Smart Planning','Clear itineraries and helpful checklists.'],['mobile','Always with You','Easy access from every device, anywhere.']].map(([icon,title,text])=><div className="feature" key={title}><span><Icon name={icon}/></span><div><h3>{title}</h3><p>{text}</p></div></div>)}</div></div></div></section>
+  return <section className="why section"><div className="container why-layout"><div className="why-image"><img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1100&q=85" alt="Sunlit mountain peaks above a quiet valley"/><div className="experience-badge"><strong>10+</strong><span>Years of<br/>experience</span></div></div><div className="why-copy"><span className="section-kicker">Why choose us</span><h2>Travel beautifully,<br/><em>plan confidently.</em></h2><p>Everything you need for a smooth and memorable journey, thoughtfully brought together in one place.</p><div className="features">{[[ 'shield','Safe & Secure','Protected booking tools and trusted guidance.'],['wallet','Best Value','Transparent prices with no hidden surprises.'],['guide','Smart Planning','Clear itineraries and helpful checklists.'],['mobile','Always with You','Easy access from every device, anywhere.']].map(([icon,title,text])=><div className="feature" key={title}><span><Icon name={icon}/></span><div><h3>{title}</h3><p>{text}</p></div></div>)}</div></div></div></section>
 }
 
 function DestinationCard({item,favorites,toggleFavorite,setSelectedDestination}){
   return <article className="destination-card"><div className="card-image"><img src={item.image} alt={item.name}/><button className={`heart-button ${favorites.includes(item.name)?'active':''}`} onClick={()=>toggleFavorite(item.name)} aria-label={`Save ${item.name}`}><Icon name="heart" size={18}/></button></div><div className="card-body"><div className="card-location"><Icon name="pin" size={15}/>{item.location}</div><h3>{item.name}</h3><p>{item.description}</p><div className="card-footer"><div><small>Best season</small><strong>{item.season}</strong></div><button onClick={()=>setSelectedDestination(item)}>Explore <Icon name="arrow" size={15}/></button></div></div></article>
 }
 
-function Explore({filtered,query,setQuery,filters,setFilters,favorites,toggleFavorite,setSelectedDestination}){
-  return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Find your next story</span><h1>Explore destinations</h1></div></section><div className="container content-section"><div className="filter-bar"><label><Icon name="search" size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} list="india-cities-explore" placeholder="Search Indian cities and places"/></label><datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist><select value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option>All</option><option>Beach</option><option>Mountain</option><option>Nature</option><option>Heritage</option><option>Pilgrimage</option><option>City</option></select><select value={filters.budget} onChange={e=>setFilters({...filters,budget:e.target.value})}><option>All</option><option>Low</option><option>Medium</option><option>High</option></select></div>{filtered.length?<div className="destination-grid">{filtered.map(item=><DestinationCard key={item.name} item={item} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination}/>)}</div>:<div className="empty-state">No destinations match your filters.</div>}</div></main>
+function Explore({filtered,query,setQuery,filters,setFilters,favorites,toggleFavorite,setSelectedDestination,origin,setOrigin,destination,setDestination,travelDate,setTravelDate,searchRoute,setRouteSearched}){
+  return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Find your next story</span><h1>Explore destinations</h1></div></section><div className="container content-section">
+    <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
+    <form className="explore-route-search" onSubmit={event=>{event.preventDefault();searchRoute()}}>
+      <label><span className="bubble-font">From</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={origin} onChange={event=>{setOrigin(event.target.value);setRouteSearched(false)}} placeholder="Starting city" required/></div></label>
+      <label><span className="bubble-font">To / Destination</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={destination} onChange={event=>{setDestination(event.target.value);setRouteSearched(false)}} placeholder="Where are you going?" required/></div></label>
+      <label>Travel date<div><Icon name="calendar" size={16}/><input type="date" value={travelDate} onChange={event=>setTravelDate(event.target.value)} required/></div></label>
+      <button className="primary-button" type="submit"><Icon name="search" size={18}/> Find trips</button>
+    </form>
+    <div className="filter-bar"><label><Icon name="search" size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} list="india-cities-explore" placeholder="Search Indian cities and places"/></label><select value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option>All</option><option>Beach</option><option>Mountain</option><option>Nature</option><option>Heritage</option><option>Pilgrimage</option><option>City</option></select><select value={filters.budget} onChange={e=>setFilters({...filters,budget:e.target.value})}><option>All</option><option>Low</option><option>Medium</option><option>High</option></select></div>{filtered.length?<div className="destination-grid">{filtered.map(item=><DestinationCard key={item.name} item={item} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination}/>)}</div>:<div className="empty-state">No destinations match your filters.</div>}</div></main>
 }
 
 function Transport({openBooking,notify,origin,destination,travellers,setOrigin,setDestination,setTravellers,routeSearched,setRouteSearched}){
@@ -373,27 +493,28 @@ function Transport({openBooking,notify,origin,destination,travellers,setOrigin,s
   const [to,setTo]=useState(destination)
   const [passengers,setPassengers]=useState(travellers)
   const [searched,setSearched]=useState(routeSearched&&Boolean(origin&&destination))
+  const [showRouteSearch,setShowRouteSearch]=useState(!routeSearched)
 
   const availability={
     Bus:[
-      {name:'VJ Travels Royal',detail:'AC Sleeper · 12 seats left',time:'21:30 – 05:45',duration:'8h 15m',price:1450},
-      {name:'Orange Tours Express',detail:'AC Seater/Sleeper · 7 seats left',time:'22:15 – 06:30',duration:'8h 15m',price:1180},
-      {name:'SRS Volvo Premium',detail:'Volvo AC · 18 seats left',time:'23:00 – 07:10',duration:'8h 10m',price:1690},
+      {name:'VJ Travels Royal',detail:'AC Sleeper · 12 seats left',time:'21:30 – 05:45',duration:'8h 15m',price:1450,available:12},
+      {name:'Orange Tours Express',detail:'AC Seater/Sleeper · 7 seats left',time:'22:15 – 06:30',duration:'8h 15m',price:1180,available:7},
+      {name:'SRS Volvo Premium',detail:'Volvo AC · 18 seats left',time:'23:00 – 07:10',duration:'8h 10m',price:1690,available:18},
     ],
     Train:[
-      {name:'12701 Hyderabad Express',detail:'Sleeper / 3A / 2A available',time:'18:40 – 06:20',duration:'11h 40m',price:890},
-      {name:'17013 Rajdhani Link',detail:'Confirmed 3A · WL 4 2A',time:'20:10 – 08:05',duration:'11h 55m',price:1540},
-      {name:'12739 Garib Rath',detail:'3A seats available',time:'22:35 – 09:15',duration:'10h 40m',price:720},
+      {name:'12701 Hyderabad Express',detail:'Sleeper / 3A / 2A available',time:'18:40 – 06:20',duration:'11h 40m',price:890,available:24},
+      {name:'17013 Rajdhani Link',detail:'Confirmed 3A · WL 4 2A',time:'20:10 – 08:05',duration:'11h 55m',price:1540,available:9},
+      {name:'12739 Garib Rath',detail:'3A seats available',time:'22:35 – 09:15',duration:'10h 40m',price:720,available:16},
     ],
     Flight:[
-      {name:'Air India AI 952',detail:'Economy · 9 seats left',time:'07:10 – 08:35',duration:'1h 25m',price:4890},
-      {name:'IndiGo 6E 661',detail:'Economy · 14 seats left',time:'12:40 – 14:05',duration:'1h 25m',price:4280},
-      {name:'Vistara UK 890',detail:'Premium economy · 6 seats left',time:'18:15 – 19:45',duration:'1h 30m',price:5760},
+      {name:'Air India AI 952',detail:'Economy · 9 seats left',time:'07:10 – 08:35',duration:'1h 25m',price:4890,available:9},
+      {name:'IndiGo 6E 661',detail:'Economy · 14 seats left',time:'12:40 – 14:05',duration:'1h 25m',price:4280,available:14},
+      {name:'Vistara UK 890',detail:'Premium economy · 6 seats left',time:'18:15 – 19:45',duration:'1h 30m',price:5760,available:6},
     ],
   }
   const savedInventory=JSON.parse(localStorage.getItem('travelgo-inventory')||'[]')
   const exactInventory=savedInventory.filter(item=>item.type===mode&&item.origin?.trim().toLowerCase()===from.trim().toLowerCase()&&item.destination?.trim().toLowerCase()===to.trim().toLowerCase())
-  const results=exactInventory.length?exactInventory.map(item=>({name:item.name,detail:`${item.available} seats available${item.schedule?` · ${item.schedule}`:''}`,time:item.schedule||'Schedule not listed',duration:'See operator',price:Number(item.price)})):availability[mode]
+  const results=exactInventory.length?exactInventory.map(item=>({name:item.name,detail:`${item.available} seats available${item.schedule?` · ${item.schedule}`:''}`,time:item.schedule||'Schedule not listed',duration:'See operator',price:Number(item.price),available:Number(item.available)})):availability[mode]
 
   const search=(event)=>{
     event.preventDefault()
@@ -402,31 +523,38 @@ function Transport({openBooking,notify,origin,destination,travellers,setOrigin,s
     setTravellers(passengers)
     setRouteSearched(true)
     setSearched(true)
-    notify(`Showing ${mode.toLowerCase()} availability from ${from} to ${to} for ${passengers} traveller(s)`)
+    setShowRouteSearch(false)
+    notify(`Showing ${mode.toLowerCase()} availability`)
   }
 
   return <main className="inner-page">
     <section className="page-hero compact"><div><span className="eyebrow">Book your journey</span><h1>Buses, trains & flights</h1></div></section>
     <div className="container content-section">
-      <div className="transport-tabs">{['Bus','Train','Flight'].map(item=><button className={mode===item?'active':''} key={item} onClick={()=>{setMode(item);setSearched(false);setRouteSearched(false)}}>{item==='Bus'?'🚌':item==='Train'?'🚆':'✈️'} {item}</button>)}</div>
-      <form className="transport-search" onSubmit={search}>
-        <label>Leaving from<div><Icon name="pin" size={16}/><input list="india-cities-explore" value={from} onChange={e=>{setFrom(e.target.value);setOrigin(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
-        <label>Going to<div><Icon name="pin" size={16}/><input list="india-cities-explore" value={to} onChange={e=>{setTo(e.target.value);setDestination(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
+      <div className="transport-tabs">{['Bus','Train','Flight'].map(item=><button className={mode===item?'active':''} key={item} onClick={()=>setMode(item)}>{item==='Bus'?'🚌':item==='Train'?'🚆':'✈️'} {item}</button>)}</div>
+      {(!searched||showRouteSearch)&&<form className="transport-search" onSubmit={search}>
+        <label><span className="bubble-font">Leaving from</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={from} onChange={e=>{setFrom(e.target.value);setOrigin(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
+        <label><span className="bubble-font">Going to</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={to} onChange={e=>{setTo(e.target.value);setDestination(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
         <label>Travellers<div><Icon name="users" size={16}/><select value={passengers} onChange={e=>{setPassengers(e.target.value);setTravellers(e.target.value);setSearched(false);setRouteSearched(false)}}>{[1,2,3,4,5,6].map(count=><option key={count} value={String(count)}>{count}</option>)}</select></div></label>
         <button className="primary-button" type="submit">Check availability</button>
-      </form>
+      </form>}
+      {searched&&!showRouteSearch&&<button className="route-edit-button" type="button" onClick={()=>setShowRouteSearch(true)}>Edit search details</button>}
       <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
+      {searched&&!showRouteSearch&&<div className="transport-route-summary" aria-label="Selected route">
+        <div><small className="bubble-font">From</small><strong>{from}</strong></div>
+        <Icon name="arrow" size={18}/>
+        <div><small className="bubble-font">To / Destination</small><strong>{to}</strong></div>
+      </div>}
       <div className="availability-heading">
-        <div><span className="section-kicker">{searched?'Available now':'Search to see fares'}</span><h2>{searched?`${from} to ${to}`:'Enter your route and traveller count'}</h2></div>
+        <div><span className="section-kicker">{searched?'Available now':'Search to see fares'}</span><h2>{searched?'Choose your journey':'Enter your route and traveller count'}</h2></div>
         {searched&&<span className="demo-label">{exactInventory.length?'Admin-listed inventory':'Sample demo availability'}</span>}
       </div>
       {searched?<div className="transport-list">
         {results.map(item=><article key={item.name}>
           <div className="transport-icon">{mode==='Bus'?'🚌':mode==='Train'?'🚆':'✈️'}</div>
-          <div className="transport-info"><h3>{item.name}</h3><p>{from} → {to} · {item.detail}</p></div>
+          <div className="transport-info"><h3>{item.name}</h3><p>{item.detail}</p></div>
           <div className="transport-time"><strong>{item.time}</strong><span>{item.duration}</span></div>
           <div className="transport-price"><small>Ticket per traveller</small><strong>{money(item.price)}</strong></div>
-          <button onClick={()=>openBooking({name:item.name,location:`${from} to ${to}`,price:item.price,kind:`${mode} booking`,quantity:passengers})}>Book {mode}</button>
+          <button onClick={()=>openBooking({name:item.name,location:`${from} to ${to}`,price:item.price,kind:`${mode} booking`,quantity:passengers,availableSeats:item.available})}>Book tickets</button>
         </article>)}
       </div>:<div className="empty-state fare-gate">Ticket prices and availability appear after you enter a route and traveller count above.</div>}
       {searched&&<p className="provider-note">Live prices and seat counts require a configured bus, rail or airline integration. Sample entries are not live inventory.</p>}
@@ -548,12 +676,12 @@ function Hotels({openBooking,routeSearched}){
   const savedHotels=JSON.parse(localStorage.getItem('travelgo-inventory')||'[]').filter(item=>item.type==='Hotel')
   const hotelOptions=savedHotels.length?savedHotels.map(item=>({name:item.name,location:item.location,rating:'Admin listed',price:Number(item.price),available:item.available,image:'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85',adminListed:true})):hotels
   const visible=hotelOptions.filter(h=>h.price<=maxPrice&&(!location||h.location.toLowerCase().includes(location.toLowerCase())))
-  return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Stay comfortably</span><h1>Hotels & Stays</h1></div></section><div className="container content-section">{routeSearched?<><div className="hotel-filters"><label><Icon name="pin" size={17}/><input value={location} onChange={e=>setLocation(e.target.value)} list="hotel-cities" placeholder="Choose an Indian city"/></label><datalist id="hotel-cities">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist><label>Maximum price <strong>₹{maxPrice.toLocaleString('en-IN')}</strong><input type="range" min="3000" max="7000" step="200" value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}/></label></div><div className="availability-heading"><div><span className="section-kicker">Available stays</span><h2>{location||'Popular destinations'}</h2></div><span className="demo-label">{visible.length} hotels available</span></div><div className="hotel-grid">{visible.length?visible.map(h=><article className="hotel-card" key={h.name}><div className="hotel-image"><img src={h.image} alt={h.name}/><span>{h.available?`${h.available} rooms available`:h.price>6000?'Only 3 rooms left':h.price>5000?'Only 4 rooms left':'Only 6 rooms left'}</span></div><div><div className="rating">★ {h.rating} · {h.adminListed?'Admin listed':'Free cancellation'}</div><h3>{h.name}</h3><p><Icon name="pin" size={14}/>{h.location}</p><div className="package-footer"><div><small>Per night</small><strong>{money(h.price)}</strong></div><button onClick={()=>openBooking({...h,kind:'Hotel',pricePerNight:h.price})}>Select Rooms</button></div></div></article>):<div className="empty-state">No sample hotels match this city and budget.</div>}</div></>:<div className="empty-state fare-gate">Set your route and traveller count from the home page before viewing accommodation rates.</div>}</div></main>
+  return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Stay comfortably</span><h1>Hotels & Stays</h1></div></section><div className="container content-section">{routeSearched?<><div className="hotel-filters"><label><Icon name="pin" size={17}/><input value={location} onChange={e=>setLocation(e.target.value)} list="hotel-cities" placeholder="Choose an Indian city"/></label><datalist id="hotel-cities">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist><label>Maximum price <strong>₹{maxPrice.toLocaleString('en-IN')}</strong><input type="range" min="3000" max="7000" step="200" value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}/></label></div><div className="availability-heading"><div><span className="section-kicker">Available stays</span><h2>{location||'Popular destinations'}</h2></div><span className="demo-label">{visible.length} hotels available</span></div><div className="hotel-grid">{visible.length?visible.map(h=><article className="hotel-card" key={h.name}><div className="hotel-image"><img src={h.image} alt={h.name}/><span>{h.available?`${h.available} rooms available`:h.price>6000?'Only 3 rooms left':h.price>5000?'Only 4 rooms left':'Only 6 rooms left'}</span></div><div><div className="rating">★ {h.rating} · {h.adminListed?'Admin listed':'Free cancellation'}</div><h3>{h.name}</h3><p><Icon name="pin" size={14}/>{h.location}</p><div className="package-footer"><div><small>Per night</small><strong>{money(h.price)}</strong></div><button onClick={()=>openBooking({...h,kind:'Hotel',pricePerNight:h.price,availableSeats:h.available|| (h.price>6000?3:h.price>5000?4:6)})}>Select Rooms</button></div></div></article>):<div className="empty-state">No sample hotels match this city and budget.</div>}</div></>:<div className="empty-state fare-gate">Set your route and traveller count from the home page before viewing accommodation rates.</div>}</div></main>
 }
 
 function Dashboard({user,bookings,favorites,navigate,logout,setAuthOpen}){
   if(!user)return <main className="inner-page dashboard-page"><div className="container dashboard-empty"><span className="modal-mark"><Icon name="users" size={26}/></span><h1>Sign in to view My Trips</h1><p>Manage bookings, saved destinations and travel checklists.</p><button className="primary-button" onClick={()=>setAuthOpen(true)}>Login / Register</button></div></main>
-  return <main className="inner-page"><section className="dashboard-banner"><div className="container"><div><span className="eyebrow">My TravelGo</span><h1>Welcome, {user.name}</h1><p>Plan, save and manage every part of your journey.</p></div><button onClick={logout}>Logout</button></div></section><div className="container dashboard-grid"><aside><div className="profile-card"><span>{user.name?.[0]||'U'}</span><h3>{user.name}</h3><p>{user.contact||user.email}</p></div></aside><div className="dashboard-main"><h2>My demo bookings</h2>{bookings.length?<div className="booking-list">{bookings.map(b=><article key={b.id}><div><small>{b.id} · {b.kind}</small><h3>{b.name}</h3><p>{b.date} · {b.passengerName}{b.passengerAge?` (${b.passengerAge})`:''} · {b.rooms?`${b.rooms} room(s)`:`${b.seats||b.travellers} seat(s)`}</p></div><span>{b.status}</span></article>)}</div>:<div className="empty-state">No saved bookings yet. Explore destinations, transport or hotels to create a demo booking.</div>}<div className="dashboard-cards"><article><span className="heart-count">{favorites.length}</span><h3>Saved destinations</h3><button onClick={()=>navigate('explore')}>View saved places</button></article><article><Icon name="guide" size={28}/><h3>Travel checklist</h3><button onClick={()=>navigate('guidelines')}>Continue planning</button></article></div></div></div></main>
+  return <main className="inner-page"><section className="dashboard-banner"><div className="container"><div><span className="eyebrow">My TravelGo</span><h1>Welcome, {user.name}</h1><p>Plan, save and manage every part of your journey.</p></div><button onClick={logout}>Logout</button></div></section><div className="container dashboard-grid"><aside><div className="profile-card"><span>{user.name?.[0]||'U'}</span><h3>{user.name}</h3><p>{user.contact||user.email}</p></div></aside><div className="dashboard-main"><h2>My demo bookings</h2>{bookings.length?<div className="booking-list">{bookings.map(b=><article key={b.id}><div><small>{b.id} · {b.kind}</small><h3>{b.name}</h3><p>{b.date} · {b.passengerName}{b.passengerAge?` (${b.passengerAge})`:''} · {b.rooms?`${b.rooms} room(s)`:`${b.seats||b.travellers} seat(s)`}{b.totalAmount?` · Total ${money(b.totalAmount)}`:''}</p></div><span>{b.status}</span></article>)}</div>:<div className="empty-state">No saved bookings yet. Explore destinations, transport or hotels to create a demo booking.</div>}<div className="dashboard-cards"><article><span className="heart-count">{favorites.length}</span><h3>Saved destinations</h3><button onClick={()=>navigate('explore')}>View saved places</button></article><article><Icon name="guide" size={28}/><h3>Travel checklist</h3><button onClick={()=>navigate('guidelines')}>Continue planning</button></article></div></div></div></main>
 }
 
 async function digestAdminPassword(password,salt){
