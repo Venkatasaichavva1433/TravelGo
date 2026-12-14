@@ -24,6 +24,16 @@ Traveller accounts, demo bookings, saved destinations, checklists and administra
 
 The app's `/api/health` endpoint is the Render health check. Database tables are created idempotently when the service starts. Render generates `SESSION_SECRET` and supplies the internal `DATABASE_URL`.
 
+## Deploy to Vercel
+
+The Vercel deployment serves the Vite frontend from `dist` and handles `/api/*` with a serverless function. Configure these environment variables in the Vercel project:
+
+- `DATABASE_URL`: a PostgreSQL connection string from a hosted database provider. Use that provider's pooled connection string if available.
+- `SESSION_SECRET`: a private random secret of at least 32 characters.
+- `DATABASE_SSL=true` only if your PostgreSQL provider requires TLS and its connection string does not already specify SSL.
+
+The API creates the required application tables on its first request. Login and registration return a clear service-configuration error until the database and session secret are set. No Render service is required.
+
 ## Local development
 
 ```powershell

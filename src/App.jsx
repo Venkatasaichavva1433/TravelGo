@@ -941,12 +941,13 @@ function Nearby({initialLocation=''}){
   const [category,setCategory]=useState('All places')
   const [places,setPlaces]=useState([])
   const [loading,setLoading]=useState(false)
-  const [error,setError]=useState('')
+  const [searchNotice,setSearchNotice]=useState('')
+  const [fallbackUrl,setFallbackUrl]=useState('')
   const [page,setPage]=useState(0)
   const initialSearchRef=useRef('')
   const categories=['All places','Tourist attractions','Restaurants','Hotels','Hospitals','Transport','Shopping']
   const loadNearby=useCallback(async(lat,lon,label)=>{
-    setLoading(true);setError('');setPlaces([]);setPage(0);setLocation(label)
+    setLoading(true);setSearchNotice('');setFallbackUrl('');setPlaces([]);setPage(0);setLocation(label)
     try{
       const query=`[out:json][timeout:12];(nwr(around:5000,${lat},${lon})[tourism][name];nwr(around:5000,${lat},${lon})[historic][name];nwr(around:5000,${lat},${lon})[amenity~"restaurant|cafe|fast_food|bar|pub|hospital|clinic|doctors|pharmacy|school|place_of_worship|bus_station|ferry_terminal|taxi"][name];nwr(around:5000,${lat},${lon})[shop][name];nwr(around:5000,${lat},${lon})[leisure~"park|garden|sports_centre|stadium|nature_reserve"][name];nwr(around:5000,${lat},${lon})[public_transport][name];);out center tags 100;`
       let data
@@ -970,25 +971,29 @@ function Nearby({initialLocation=''}){
         const tags=element.tags||{}
         const point=element.center||element
         const name=tags.name||tags['name:en']
-        if(!name||!point.lat||!point.lon)return null
+        if(!name||point.lat==null||point.lon==null)return null
         const amenity=tags.amenity||''
         const placeCategory=tags.shop?'Shopping':/restaurant|cafe|fast_food|bar|pub/.test(amenity)?'Restaurants':/hotel|motel|guest_house|hostel|apartment/.test(tags.tourism||'')?'Hotels':/hospital|clinic|doctors|pharmacy/.test(amenity)?'Hospitals':/bus_station|ferry_terminal|taxi|train_station/.test(amenity)||tags.public_transport?'Transport':'Tourist attractions'
         const detail=[amenity||tags.tourism||tags.historic||tags.leisure||tags.shop||tags.public_transport,tags['addr:street'],tags['addr:city']].filter(Boolean).join(' · ')
         return {id:`${element.type}-${element.id}`,name,category:placeCategory,detail:detail||'OpenStreetMap place',lat:point.lat,lon:point.lon,distance:distanceInKm(lat,lon,point.lat,point.lon)}
       }).filter(Boolean).sort((a,b)=>a.distance-b.distance)
       setPlaces(found)
-      if(!found.length)setError('No named places were found within 5 km. Try a nearby area or use your location.')
-    }catch(searchError){
-      setError(searchError.name==='AbortError'?'Nearby search timed out. Please try again.':searchError.message||'Nearby places could not be loaded. Please try again.')
+      if(!found.length){
+        setSearchNotice('No named places were found within 5 km. You can still explore this area on the map.')
+        setFallbackUrl(`https://www.google.com/maps/search/places+near+${encodeURIComponent(label)}`)
+      }
+    }catch{
+      setSearchNotice('Live nearby results are temporarily unavailable. You can still explore this area on the map.')
+      setFallbackUrl(`https://www.google.com/maps/search/places+near+${encodeURIComponent(label)}`)
     }finally{
       setLoading(false)
     }
   },[])
   const find=useCallback(async(searchValue=location)=>{
     const searchLocation=searchValue.trim()
-    if(!searchLocation){setError('Enter a city or area, or use your current location.');return}
+    if(!searchLocation){setSearchNotice('Enter a city or area to find nearby places.');setFallbackUrl('');return}
     setLocation(searchLocation)
-    setLoading(true);setError('');setPlaces([]);setPage(0)
+    setLoading(true);setSearchNotice('');setFallbackUrl('');setPlaces([]);setPage(0)
     const controller=new AbortController()
     const timeout=window.setTimeout(()=>controller.abort(),15000)
     try{
@@ -996,10 +1001,16 @@ function Nearby({initialLocation=''}){
       const response=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${query}`,{headers:{'Accept-Language':'en'},signal:controller.signal})
       if(!response.ok)throw new Error(`Location search failed (${response.status}).`)
       const matches=await response.json()
-      if(!matches.length)throw new Error('Location not found. Try a more specific city or area.')
+      if(!matches.length){
+        setSearchNotice('We couldn’t find that location. Try a nearby city or area, or browse the map.')
+        setFallbackUrl(`https://www.google.com/maps/search/places+near+${encodeURIComponent(searchLocation)}`)
+        setLoading(false)
+        return
+      }
       await loadNearby(Number(matches[0].lat),Number(matches[0].lon),matches[0].display_name)
-    }catch(searchError){
-      setError(searchError.name==='AbortError'?'Location search timed out. Please try again.':searchError.message||'Location search failed. Please try again.')
+    }catch{
+      setSearchNotice('Live location search is temporarily unavailable. You can still explore this area on the map.')
+      setFallbackUrl(`https://www.google.com/maps/search/places+near+${encodeURIComponent(searchLocation)}`)
       setLoading(false)
     }finally{
       window.clearTimeout(timeout)
@@ -1012,11 +1023,14 @@ function Nearby({initialLocation=''}){
     }
   },[initialLocation,find])
   const useGPS=()=>{
-    if(!navigator.geolocation){setError('Location services are not available in this browser.');return}
-    setLoading(true);setError('')
+    if(!navigator.geolocation){
+      setSearchNotice('Location services are not available in this browser. Enter a city or area instead.')
+      return
+    }
+    setLoading(true);setSearchNotice('');setFallbackUrl('')
     navigator.geolocation.getCurrentPosition(
       position=>loadNearby(position.coords.latitude,position.coords.longitude,'Your current location'),
-      error=>{setLoading(false);setError(error.code===1?'Location permission was not granted.':error.message||'Could not read your location.')},
+      ()=>{setLoading(false);setSearchNotice('Could not access your current location. Enter a city or area instead.')},
       {enableHighAccuracy:true,timeout:15000}
     )
   }
@@ -1035,12 +1049,16 @@ function Nearby({initialLocation=''}){
     <section className="page-hero compact"><div><span className="eyebrow">Around you</span><h1>Nearby Places</h1></div></section>
     <div className="container content-section">
       {initialLocation&&<p className="nearby-destination-note">Nearby places within 5 km of {location||initialLocation}. Filter by category or search another area below.</p>}
-      <div className="nearby-toolbar"><label><Icon name="pin" size={18}/><input value={location} onChange={e=>setLocation(e.target.value)} list="india-cities-explore" placeholder="Enter city or area"/></label><button onClick={useGPS}>Use my location</button><button className="primary-button" onClick={()=>find()} disabled={loading}>{loading?'Searching…':'Search nearby'}</button></div>
+      <form className="nearby-toolbar" onSubmit={event=>{event.preventDefault();void find()}}>
+        <label><Icon name="pin" size={18}/><input aria-label="City or area" value={location} onChange={e=>setLocation(e.target.value)} list="india-cities-explore" placeholder="Enter city or area"/></label>
+        <button type="button" onClick={useGPS} disabled={loading}>Use my location</button>
+        <button type="submit" className="primary-button" disabled={loading}>{loading?'Searching…':'Search nearby'}</button>
+      </form>
       <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
       <div className="category-tabs">{categories.map(item=><button className={category===item?'active':''} key={item} onClick={()=>{setCategory(item);setPage(0)}}>{item}</button>)}</div>
-      <div className="nearby-results-heading"><strong>{loading?'Finding nearby places…':`${visiblePlaces.length} places found within 5 km`}</strong><span>OpenStreetMap data; coverage varies · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© contributors</a></span></div>
-      {error&&<div className="nearby-error" role="status">{error}</div>}
-      <div className="nearby-layout"><div className="map-placeholder"><div className="map-grid"></div><span><Icon name="pin" size={18}/> Nearby search</span><p>Search a place or share your location. Results cover a 5 km radius.</p></div><div className="place-list">{paginatedPlaces.map(place=><article key={place.id}><div className="place-icon"><Icon name="pin"/></div><div><h3>{place.name}</h3><p>{place.detail} · {place.category}</p></div><strong>{place.distance<1?`${Math.round(place.distance*1000)} m`:`${place.distance.toFixed(1)} km`}</strong><a href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`} target="_blank" rel="noreferrer">Map</a></article>)}</div></div>
+      <div className="nearby-results-heading"><strong aria-live="polite">{loading?'Finding nearby places…':fallbackUrl?'Browse places near your location':`${visiblePlaces.length} places found within 5 km`}</strong><span>OpenStreetMap data; coverage varies · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© contributors</a></span></div>
+      {searchNotice&&<div className="nearby-notice" role="status">{searchNotice}{fallbackUrl&&<> <a href={fallbackUrl} target="_blank" rel="noreferrer">Open all nearby places on Google Maps</a></>}</div>}
+      <div className="nearby-layout"><div className="map-placeholder"><div className="map-grid"></div><span><Icon name="pin" size={18}/> Nearby search</span><p>Search a place or share your location. Results cover a 5 km radius.</p></div><div className="place-list">{paginatedPlaces.map(place=><article key={place.id}><div className="place-icon"><Icon name="pin"/></div><div><h3>{place.name}</h3><p>{place.detail} · {place.category}</p></div><strong>{place.distance<1?`${Math.round(place.distance*1000)} m`:`${place.distance.toFixed(1)} km`}</strong><a href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`} target="_blank" rel="noreferrer">Map</a></article>)}{fallbackUrl&&['Tourist attractions','Restaurants','Hotels','Hospitals','Transport','Shopping'].map(item=><article key={item}><div className="place-icon"><Icon name="pin"/></div><div><h3>{item} near {location}</h3><p>Browse live local results on Google Maps</p></div><a href={`https://www.google.com/maps/search/${encodeURIComponent(`${item} near ${location}`)}`} target="_blank" rel="noreferrer">Open map</a></article>)}{!loading&&!fallbackUrl&&!paginatedPlaces.length&&<div className="nearby-empty">Search a city or area to see nearby attractions and services.</div>}</div></div>
       {pageCount>1&&<nav className="nearby-pagination" aria-label="Nearby places pages"><button disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}>Previous</button><span>Showing {page*pageSize+1}–{Math.min((page+1)*pageSize,visiblePlaces.length)} of {visiblePlaces.length}</span><button disabled={page+1>=pageCount} onClick={()=>setPage(value=>Math.min(pageCount-1,value+1))}>Next</button></nav>}
       <section className="local-guide">
         <div className="local-guide-heading"><span className="section-kicker">Step-by-step local guide</span><h2>Explore nearby areas confidently</h2></div>

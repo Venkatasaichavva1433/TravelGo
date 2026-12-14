@@ -4,30 +4,41 @@ import pg from 'pg'
 import session from 'express-session'
 import { createApp } from './app.js'
 import { initializeDatabase } from './db.js'
+import { createMemoryPool } from './memoryPool.js'
 
 const {Pool}=pg
 const PgSessionStore=connectPgSimple(session)
 
 async function start(){
   const databaseUrl=process.env.DATABASE_URL
-  if(!databaseUrl)throw new Error('DATABASE_URL must be configured.')
-  if(!process.env.SESSION_SECRET)throw new Error('SESSION_SECRET must be configured.')
+  if(!process.env.SESSION_SECRET){
+    if(databaseUrl)throw new Error('SESSION_SECRET must be configured.')
+    process.env.SESSION_SECRET='local-development-only-travelgo-session-secret'
+  }
 
-  const pool=new Pool({
-    connectionString:databaseUrl,
-    max:10,
-    ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:false}:undefined,
-  })
-  pool.on('error',error=>console.error('Unexpected PostgreSQL pool error:',error))
-
-  try{
-    await initializeDatabase(pool)
-    const sessionStore=new PgSessionStore({
+  let pool
+  let sessionStore
+  if(databaseUrl){
+    pool=new Pool({
+      connectionString:databaseUrl,
+      max:10,
+      ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:false}:undefined,
+    })
+    pool.on('error',error=>console.error('Unexpected PostgreSQL pool error:',error))
+    sessionStore=new PgSessionStore({
       pool,
       tableName:'travelgo_sessions',
       createTableIfMissing:true,
       pruneSessionInterval:15,
     })
+  }else{
+    console.warn('DATABASE_URL is not configured. Using temporary in-memory data for local development.')
+    pool=createMemoryPool()
+    sessionStore=new session.MemoryStore()
+  }
+
+  try{
+    if(databaseUrl)await initializeDatabase(pool)
     const app=createApp({pool,sessionStore})
     const server=app.listen(Number(process.env.PORT)||3001,()=>{
       console.log(`TravelGo server listening on port ${Number(process.env.PORT)||3001}`)
