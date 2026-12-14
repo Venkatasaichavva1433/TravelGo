@@ -40,12 +40,6 @@ The API creates the required application tables on its first request. Login and 
 npm install
 Copy-Item .env.example .env
 # Edit .env to use a local PostgreSQL database and private development credentials.
-npm run dev:api
-```
-
-In a second terminal:
-
-```powershell
 npm run dev
 ```
 
