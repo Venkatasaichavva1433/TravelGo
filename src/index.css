@@ -385,6 +385,94 @@ footer { background:#102d43; color:white; padding:55px 0 20px; }
 .quick-guideline-bar button div { display:flex; flex-direction:column; }
 .quick-guideline-bar button small { color:#a9bbc8; text-transform:uppercase; letter-spacing:1.2px; font-size:9px; margin-bottom:5px; }
 .quick-guideline-bar button strong { font-size:13px; }
+.mobile-auth-link { display:none; }
+
+.restaurant-page { max-width:860px; }
+.restaurant-intro { max-width:660px; margin-bottom:28px; }
+.restaurant-intro h2,.sports-intro h2,.flight-seat-heading h2 { font-family:'Playfair Display',serif; color:var(--navy); font-size:36px; line-height:1.15; margin:0 0 10px; }
+.restaurant-intro p,.sports-intro p { color:#71869a; line-height:1.7; }
+.restaurant-search { display:grid; grid-template-columns:1fr auto; gap:9px 14px; align-items:end; padding:20px; border:1px solid #e8eef1; border-radius:10px; background:#f7fafb; }
+.restaurant-search label { grid-column:1/-1; color:#718596; font-size:12px; }
+.restaurant-search > div { height:50px; display:flex; align-items:center; gap:9px; padding:0 12px; border:1px solid #dde6ea; border-radius:6px; background:#fff; color:#8395a3; }
+.restaurant-search input { width:100%; border:0; outline:0; color:var(--navy); }
+.restaurant-results { margin-top:42px; }
+.restaurant-category-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+.restaurant-category-card { min-height:145px; display:grid; grid-template-columns:46px 1fr 18px; align-items:center; gap:12px; padding:17px; border:1px solid #e8eef1; border-radius:9px; color:var(--navy); text-decoration:none; transition:.2s ease; }
+.restaurant-category-card:hover { transform:translateY(-3px); box-shadow:0 13px 28px rgba(23,50,77,.09); border-color:#cfe1eb; }
+.restaurant-category-card > span { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:#edf6f8; font-size:21px; }
+.restaurant-category-card h3 { margin:0 0 6px; font-size:14px; }
+.restaurant-category-card p { margin:0; color:#8496a3; font-size:11px; line-height:1.5; }
+.restaurant-prompt { margin-top:32px; display:flex; align-items:center; gap:14px; padding:19px; border-radius:8px; background:#f7fafb; color:#718596; }
+.restaurant-prompt > span { font-size:24px; }
+.restaurant-prompt p { margin:0; font-size:13px; }
+
+.sports-intro { display:flex; justify-content:space-between; align-items:end; gap:24px; }
+.sports-intro > div { max-width:620px; }
+.sports-intro > label { display:grid; gap:7px; color:#718596; font-size:12px; }
+.sports-intro input { min-height:46px; border:1px solid #dde6ea; border-radius:5px; background:white; color:var(--navy); padding:0 10px; }
+.sports-filters { display:flex; gap:9px; margin:28px 0 18px; }
+.sports-filters button { min-height:38px; border:1px solid #dde6ea; border-radius:22px; background:white; color:#718596; padding:0 16px; font-size:12px; font-weight:700; }
+.sports-filters button.active { background:var(--navy); border-color:var(--navy); color:#fff; }
+.sports-event-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+.sports-event-card { overflow:hidden; border:1px solid #e8eef1; border-radius:10px; background:#fff; box-shadow:0 8px 22px rgba(23,50,77,.05); }
+.sports-event-art { min-height:140px; display:flex; align-items:center; justify-content:space-between; padding:22px 26px; background:linear-gradient(125deg,#174264,#2783a3); color:white; }
+.sports-art-1 { background:linear-gradient(125deg,#742b2a,#dc8759); }
+.sports-art-2 { background:linear-gradient(125deg,#283f69,#7189af); }
+.sports-art-3 { background:linear-gradient(125deg,#3b563e,#7b9b66); }
+.sports-event-art > span { padding:7px 11px; border:1px solid rgba(255,255,255,.4); border-radius:20px; font-size:11px; font-weight:700; letter-spacing:1px; }
+.sports-event-art > strong { font-size:44px; }
+.sports-event-content { padding:19px; }
+.sports-event-content > .demo-label { display:inline-block; padding:5px 8px; border-radius:20px; background:#fff5e9; color:#a66439; font-size:9px; }
+.sports-event-content h3 { margin:12px 0; font-family:'Playfair Display',serif; font-size:21px; }
+.sports-venue { min-height:42px; position:relative; padding-left:22px; color:#536b7d; font-size:12px; line-height:1.5; }
+.sports-venue svg { position:absolute; left:0; top:1px; color:var(--blue); }
+.sports-venue span { color:#8999a5; }
+.sports-event-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid #edf0f2; padding-top:14px; margin-top:15px; }
+.sports-event-footer > div { display:grid; gap:4px; }
+.sports-event-footer small { color:#8a99a5; font-size:10px; }
+.sports-event-footer strong { color:var(--navy); font-size:18px; }
+.sports-event-footer button { min-height:40px; border:0; border-radius:5px; background:var(--navy); color:#fff; padding:0 14px; font-size:12px; font-weight:700; }
+
+.flight-seat-options { padding:22px; margin:24px 0 30px; border:1px solid #e8eef1; border-radius:10px; background:#f8fbfc; }
+.flight-seat-heading { display:flex; justify-content:space-between; align-items:end; gap:16px; margin-bottom:17px; }
+.flight-seat-heading h2 { font-size:25px; margin:0; }
+.flight-seat-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.flight-seat-grid button { min-height:38px; border:1px solid #dfe7eb; border-radius:20px; background:#fff; color:#536b7d; padding:0 13px; font-size:11px; font-weight:700; }
+.flight-seat-grid button.active { background:#17324d; color:#fff; border-color:#17324d; }
+.seat-watch-note { display:grid; gap:4px; margin-top:15px; padding:11px 13px; border-left:3px solid #e99a64; background:#fff8ed; color:#7e6857; font-size:11px; line-height:1.55; }
+.seat-watch-note strong { color:#a66439; }
+
+.booking-success { position:relative; overflow:hidden; display:grid; justify-items:center; gap:7px; margin:0 0 16px; padding:17px 12px; border-radius:9px; background:linear-gradient(110deg,#eff9f3,#f6fbf8); text-align:center; }
+.success-check { width:48px; height:48px; display:grid; place-items:center; border-radius:50%; background:#e1f4e9; color:#2b8465; animation:success-pop .55s cubic-bezier(.2,.8,.2,1) both; }
+.success-check svg { width:40px; height:40px; }
+.success-check circle { stroke:currentColor; stroke-width:2; stroke-dasharray:152; stroke-dashoffset:152; animation:success-draw .7s .2s ease forwards; }
+.success-check path { stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; animation:success-draw .4s .65s ease forwards; }
+.booking-success > strong { color:#246c50; font-size:17px; }
+.booking-success > span:last-of-type { color:#668476; font-size:11px; }
+.success-confetti { position:absolute; inset:0; pointer-events:none; }
+.success-confetti i { position:absolute; top:-10px; width:7px; height:12px; border-radius:2px; background:#e99a64; animation:confetti-fall 1.15s ease-out both; }
+.success-confetti i:nth-child(1) { left:12%; background:#68af8a; transform:rotate(25deg); }
+.success-confetti i:nth-child(2) { left:27%; background:#7ab8dc; animation-delay:.1s; }
+.success-confetti i:nth-child(3) { left:43%; background:#e99a64; animation-delay:.16s; }
+.success-confetti i:nth-child(4) { left:61%; background:#68af8a; animation-delay:.05s; }
+.success-confetti i:nth-child(5) { left:76%; background:#7ab8dc; animation-delay:.2s; }
+.success-confetti i:nth-child(6) { left:89%; background:#e99a64; animation-delay:.12s; }
+@keyframes success-pop { from { opacity:0; transform:scale(.55); } to { opacity:1; transform:scale(1); } }
+@keyframes success-draw { to { stroke-dashoffset:0; } }
+@keyframes confetti-fall { 65% { opacity:1; transform:translateY(60px) rotate(180deg); } 100% { opacity:0; transform:translateY(84px) rotate(250deg); } }
+
+.live-location-card { display:grid; grid-template-columns:1fr auto; gap:12px 18px; align-items:center; margin-top:16px; padding:17px; border:1px solid #dce9e2; border-radius:9px; background:#f4faf6; }
+.live-location-card h3 { margin:0 0 5px; color:var(--navy); font-family:'Playfair Display',serif; font-size:20px; }
+.live-location-card p { margin:0; color:#718596; font-size:11px; line-height:1.5; }
+.live-location-card .section-kicker { margin-bottom:6px; font-size:9px; }
+.live-location-card .primary-button,.location-stop-button { min-height:40px; font-size:11px; }
+.location-stop-button { border:1px solid #d7e1e6; border-radius:5px; background:white; color:#536b7d; padding:0 14px; font-weight:700; }
+.live-location-result { grid-column:1/-1; display:grid; grid-template-columns:auto 1fr; gap:5px 8px; align-items:center; color:#718596; font-size:11px; }
+.live-location-result strong,.live-location-result a { grid-column:2; color:#315773; }
+.live-location-result a { display:inline-flex; align-items:center; gap:5px; color:var(--blue); font-weight:700; text-decoration:none; }
+.location-live-dot { width:9px; height:9px; border-radius:50%; background:#43a573; box-shadow:0 0 0 4px #dcefe4; }
+.location-privacy-note { grid-column:1/-1; color:#83939e; font-size:10px; line-height:1.5; }
+.location-error { grid-column:1/-1; padding:10px; border-radius:5px; background:#fff0ed; color:#8f382e !important; }
 .destination-card { border-radius:12px; }
 .card-image { height:250px; overflow:hidden; }
 .card-image img { transition:transform .55s ease; }
@@ -601,4 +689,150 @@ footer { background:#102d43; color:white; padding:55px 0 20px; }
   .back-button { padding:8px 10px; font-size:11px; gap:5px; }
   .hero + .travel-quote { min-height:76px; padding:8px 14px; }
   .hero + .travel-quote p { font-size:16px; }
+}
+
+@media (max-width:620px) {
+  .mobile-auth-link { display:block; min-height:36px; border:1px solid rgba(255,255,255,.55); border-radius:20px; background:rgba(255,255,255,.12); color:white; padding:0 10px; white-space:nowrap; font-size:10px; font-weight:700; }
+  .quick-guideline-bar .container { grid-template-columns:1fr; }
+  .quick-guideline-bar button { min-height:82px; padding:12px 8px; border-right:0; border-bottom:1px solid rgba(255,255,255,.1); }
+  .quick-guideline-bar button:first-child { border-left:0; }
+  .quick-guideline-bar button strong { font-size:12px; }
+  .restaurant-intro h2,.sports-intro h2 { font-size:30px; }
+  .restaurant-search { grid-template-columns:1fr; }
+  .restaurant-search label { grid-column:auto; }
+  .restaurant-search > .primary-button { width:100%; }
+  .restaurant-category-grid,.sports-event-grid { grid-template-columns:1fr; }
+  .sports-intro { align-items:stretch; flex-direction:column; }
+  .sports-intro > label { max-width:240px; }
+  .flight-seat-options { padding:16px; }
+  .flight-seat-heading { align-items:flex-start; flex-direction:column; }
+  .flight-seat-heading h2 { font-size:22px; }
+  .live-location-card { grid-template-columns:1fr; }
+  .live-location-card > button { width:100%; }
+  .live-location-result { grid-column:auto; }
+  .location-privacy-note,.location-error { grid-column:auto; }
+}
+
+.booking-seat { min-width:0; min-height:40px; border:1px solid #dce5e9; border-radius:6px; background:#f6fafb; color:#536b7d; font-size:11px; font-weight:700; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
+.booking-seat:hover:not(:disabled) { transform:translateY(-1px); border-color:#78afd0; }
+.booking-seat.selected { border-color:var(--blue); background:#e8f4fa; color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); }
+.booking-seat:disabled { cursor:not-allowed; opacity:.5; }
+.bus-layout,.plane-layout,.stadium-layout { display:grid; justify-items:center; gap:9px; margin-top:16px; }
+.bus-front,.plane-nose { width:min(100%,410px); min-height:58px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 16px; border:1px solid #dce5e9; border-radius:9px 9px 3px 3px; background:#eaf3f7; color:#315773; }
+.bus-front span,.plane-nose span { color:#718596; font-size:9px; font-weight:700; letter-spacing:1px; }
+.bus-front strong,.plane-nose strong { font-size:11px; }
+.bus-seat-map { width:min(100%,410px); display:grid; grid-template-columns:1fr 1fr 25px 1fr 1fr; gap:7px; padding:15px; border:1px solid #dce5e9; border-top:0; border-radius:0 0 15px 15px; background:linear-gradient(90deg,#f8fbfc,#fff 48%,#f8fbfc); }
+.bus-seat-map::after { content:""; grid-column:3; grid-row:1/7; justify-self:center; width:1px; background:repeating-linear-gradient(to bottom,#bdcbd3 0 5px,transparent 5px 10px); }
+.bus-seat-map .booking-seat:nth-child(4n+3) { grid-column:4 !important; }
+.bus-seat-map .booking-seat:nth-child(4n+4) { grid-column:5 !important; }
+.bus-seat { min-height:43px; border-radius:9px 9px 5px 5px; }
+.plane-seat-map { position:relative; width:min(100%,420px); min-height:150px; display:grid; grid-template-columns:1fr 1fr 1fr 24px 1fr 1fr 1fr; gap:7px; padding:19px 24px 23px; border:1px solid #cbd9e0; border-radius:45% 45% 18px 18px / 18% 18% 8px 8px; background:linear-gradient(90deg,#f4f9fb,#fff 48%,#f4f9fb); }
+.plane-seat { min-height:35px; border-radius:8px 8px 5px 5px; font-size:10px; }
+.plane-seat-map::after,.stadium-seat-map::after { content:""; grid-column:4; grid-row:1/5; justify-self:center; width:1px; background:repeating-linear-gradient(to bottom,#bdcbd3 0 5px,transparent 5px 10px); }
+.seat-map-legend { width:min(100%,410px); display:flex; flex-wrap:wrap; justify-content:center; gap:9px 15px; color:#728594; font-size:10px; }
+.seat-map-legend span { display:inline-flex; align-items:center; gap:5px; }
+.seat-map-legend i { width:11px; height:11px; display:inline-block; border:1px solid #dce5e9; border-radius:3px; background:#f6fafb; }
+.seat-map-legend .legend-selected { border-color:var(--blue); background:#e8f4fa; }
+.seat-map-legend .legend-aisle { border:0; background:repeating-linear-gradient(to bottom,#bdcbd3 0 2px,transparent 2px 4px); }
+.stadium-overview { width:min(100%,440px); display:grid; grid-template-columns:1fr 1.2fr 1fr; grid-template-rows:auto minmax(86px,auto) auto; gap:8px; align-items:stretch; padding:13px; border:1px solid #dce5e9; border-radius:18px; background:#f4f8fa; }
+.stadium-stand { min-height:45px; border:1px solid #d8e2e7; border-radius:8px; background:#fff; color:#536b7d; padding:8px; font-size:10px; font-weight:700; }
+.stadium-stand.active { border-color:#1c75bc; background:#e8f4fa; color:#1c75bc; box-shadow:inset 0 0 0 1px #1c75bc; }
+.stadium-stand.north { grid-column:2; grid-row:1; }
+.stadium-stand.west { grid-column:1; grid-row:2; }
+.stadium-stand.east { grid-column:3; grid-row:2; }
+.stadium-stand.south { grid-column:2; grid-row:3; }
+.stadium-field { grid-column:2; grid-row:2; display:grid; align-content:center; justify-items:center; gap:6px; min-height:86px; border:2px solid #7eac8a; border-radius:50%; background:linear-gradient(135deg,#dcefdc,#c8e3cc); color:#356a48; }
+.stadium-field span { font-size:10px; font-weight:800; letter-spacing:1px; }
+.stadium-field small { font-size:9px; }
+.stand-seat-heading { width:min(100%,440px); display:flex; justify-content:space-between; gap:10px; color:#536b7d; font-size:11px; }
+.stand-seat-heading span { color:#8293a0; }
+.stadium-seat-map { width:min(100%,440px); display:grid; grid-template-columns:1fr 1fr 1fr 22px 1fr 1fr 1fr; gap:6px; padding:13px; border:1px solid #dce5e9; border-radius:9px; background:#f8fbfc; }
+.stadium-seat { min-height:34px; font-size:10px; }
+.match-selection { display:grid; gap:12px; margin-top:16px; }
+.match-selection > p { margin:0; color:#718596; font-size:12px; line-height:1.55; }
+.match-selection > div { display:grid; gap:8px; }
+.match-selection button { display:grid; gap:5px; padding:13px 15px; border:1px solid #e0e8ec; border-radius:7px; background:#fff; color:var(--navy); text-align:left; transition:.15s ease; }
+.match-selection button:hover { border-color:#84b9d6; background:#f5fafc; transform:translateY(-1px); }
+.match-selection button strong { font-size:14px; }
+.match-selection button span { color:#8595a1; font-size:10px; }
+.ticket-match { display:grid; gap:4px; padding:12px 13px; margin:0 0 10px; border-radius:7px; background:#fff8ed; }
+.ticket-match small { color:#a66439; font-size:9px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; }
+.ticket-match strong { color:var(--navy); font-size:14px; }
+
+@media (max-width:620px) {
+  .bus-seat-map { gap:5px; padding:10px; grid-template-columns:1fr 1fr 17px 1fr 1fr; }
+  .plane-seat-map { gap:4px; padding:14px 12px 17px; grid-template-columns:1fr 1fr 1fr 16px 1fr 1fr 1fr; }
+  .plane-seat { min-height:32px; font-size:9px; }
+  .stadium-overview { gap:5px; padding:8px; grid-template-columns:1fr 1.1fr 1fr; }
+  .stadium-stand { padding:6px 3px; font-size:9px; }
+  .stadium-seat-map { gap:4px; padding:8px; grid-template-columns:1fr 1fr 1fr 14px 1fr 1fr 1fr; }
+  .stadium-seat { min-height:31px; font-size:9px; }
+  .stand-seat-heading { font-size:10px; }
+}
+.train-compartment-select { display:grid; gap:12px; margin-top:17px; }
+.train-compartment-select > p { margin:0; color:#718596; font-size:12px; line-height:1.55; }
+.train-coach-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; }
+.train-coach-options button { min-height:94px; display:grid; align-content:center; gap:6px; border:1px solid #dfe7eb; border-radius:7px; background:#fff; color:#536b7d; padding:11px; text-align:left; }
+.train-coach-options button.active { border-color:var(--blue); background:#edf7fb; box-shadow:inset 0 0 0 1px var(--blue); color:var(--navy); }
+.train-coach-options button strong { font-size:12px; }
+.train-coach-options button span { font-size:11px; font-weight:700; }
+.train-coach-options button small { color:#8797a2; font-size:9px; }
+.train-compartment-continue { width:100%; }
+.train-compartment-select .train-demo-note { padding:9px 11px; border-left:3px solid #e99a64; background:#fff8ed; color:#7e6857; font-size:10px; }
+.train-overview { display:grid; justify-items:center; gap:10px; margin-top:14px; }
+.train-direction { width:min(100%,440px); display:flex; justify-content:space-between; align-items:center; padding:10px 13px; border:1px solid #dce5e9; border-radius:7px 7px 0 0; background:#eaf3f7; color:#315773; }
+.train-direction span { color:#718596; font-size:9px; font-weight:700; letter-spacing:.8px; }
+.train-direction strong { font-size:10px; }
+.train-coach-layout { width:min(100%,440px); display:grid; gap:10px; padding:11px; border:1px solid #dce5e9; border-radius:0 0 9px 9px; background:#f8fbfc; }
+.train-berth-bay { display:grid; gap:8px; padding:10px; border:1px solid #e1e9ed; border-radius:7px; background:#fff; }
+.train-berth-bay > strong { color:#718596; font-size:9px; text-transform:uppercase; letter-spacing:.7px; }
+.train-berth-row { display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,.55fr); gap:7px; align-items:stretch; }
+.train-berth-main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.train-berth-main.two-tier { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.train-berth-side { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
+.train-berth-row .booking-seat { min-height:36px; padding:2px; font-size:8px; }
+.train-aisle { display:grid; place-items:center; border-left:1px dashed #bdcbd3; border-right:1px dashed #bdcbd3; color:#8293a0; font-size:7px; writing-mode:vertical-rl; letter-spacing:.7px; }
+
+@media (max-width:620px) {
+  .train-coach-options { grid-template-columns:1fr; }
+  .train-coach-options button { min-height:72px; }
+  .train-berth-row { grid-template-columns:minmax(0,1fr) 16px minmax(0,.55fr); gap:4px; }
+  .train-berth-bay { padding:7px; }
+  .train-berth-main,.train-berth-main.two-tier { gap:3px; }
+  .train-berth-side { gap:3px; }
+  .train-berth-row .booking-seat { min-height:34px; font-size:7px; }
+  .train-direction { padding:9px; }
+  .train-direction strong { font-size:9px; }
+}
+.destination-nearby-button { display:inline-flex; align-items:center; gap:7px; min-height:40px; margin:0 0 18px; border:1px solid #dfe8ed; border-radius:5px; background:#f7fafb; color:var(--blue); padding:0 12px; font-size:11px; font-weight:700; }
+.destination-nearby-button:hover { border-color:#9fc6dc; background:#edf7fb; }
+.nearby-destination-note { margin:0 0 16px; padding:11px 14px; border-left:3px solid #e99a64; border-radius:4px; background:#fff8ed; color:#7e6857; font-size:12px; line-height:1.55; }
+
+.flight-cabin-select { display:grid; gap:12px; margin-top:17px; }
+.flight-cabin-select > p { margin:0; color:#718596; font-size:12px; line-height:1.55; }
+.flight-cabin-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.flight-cabin-options button { min-height:126px; display:grid; align-content:start; gap:7px; border:1px solid #dfe7eb; border-radius:7px; background:#fff; color:#536b7d; padding:11px; text-align:left; }
+.flight-cabin-options button.active { border-color:var(--blue); background:#edf7fb; box-shadow:inset 0 0 0 1px var(--blue); color:var(--navy); }
+.flight-cabin-options button > strong { font-size:11px; line-height:1.35; }
+.flight-cabin-options button > small { color:#8797a2; font-size:9px; }
+.flight-cabin-options button > b { margin-top:auto; color:var(--navy); font-size:12px; }
+.flight-cabin-options button > b span { color:#8293a0; font-size:9px; font-weight:500; }
+.cabin-seat-preview { min-height:24px; display:flex; align-items:center; gap:4px; }
+.cabin-seat-preview i { width:13px; height:15px; border:1px solid #92b8ca; border-radius:5px 5px 3px 3px; background:#f3f9fb; }
+.flight-cabin-options button[aria-pressed="true"] .cabin-seat-preview i { border-color:var(--blue); background:#d9edf6; }
+.flight-cabin-note { padding:9px 11px; border-left:3px solid #e99a64; background:#fff8ed; color:#7e6857 !important; font-size:10px !important; }
+.plane-seat-layout-business { grid-template-columns:1fr 1fr 24px 1fr 1fr; }
+.plane-seat-layout-first { width:min(100%,330px); grid-template-columns:1fr 30px 1fr; }
+.plane-seat-layout-premium { gap:9px; padding-inline:30px; }
+.plane-seat-layout-business::after { grid-column:3; grid-row:1/7; }
+.plane-seat-layout-first::after { grid-column:2; grid-row:1/13; }
+
+@media (max-width:620px) {
+  .flight-cabin-options { grid-template-columns:1fr; }
+  .flight-cabin-options button { min-height:108px; }
+  .plane-seat-layout-business { grid-template-columns:1fr 1fr 16px 1fr 1fr; }
+  .plane-seat-layout-first { grid-template-columns:1fr 20px 1fr; }
+  .plane-seat-layout-business::after { grid-column:3; }
+  .plane-seat-layout-first::after { grid-column:2; }
+  .plane-seat-layout-premium { padding-inline:16px; }
 }
