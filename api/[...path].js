@@ -6,7 +6,7 @@ import { initializeDatabase } from '../server/db.js'
 
 const { Pool } = pg
 const PgSessionStore = connectPgSimple(expressSession)
-const databaseUrl = process.env.DATABASE_URL
+const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL_UNPOOLED
 const sessionSecret = process.env.SESSION_SECRET
 const pool = databaseUrl
   ? new Pool({

@@ -28,9 +28,9 @@ The app's `/api/health` endpoint is the Render health check. Database tables are
 
 The Vercel deployment serves the Vite frontend from `dist` and handles `/api/*` with a serverless function. Configure these environment variables in the Vercel project:
 
-- `DATABASE_URL`: a PostgreSQL connection string from a hosted database provider. Use that provider's pooled connection string if available.
+- `DATABASE_URL`: a PostgreSQL connection string from a hosted database provider. The Vercel Neon integration can provide `POSTGRES_URL`; the API also accepts `DATABASE_URL_UNPOOLED` as a fallback.
 - `SESSION_SECRET`: a private random secret of at least 32 characters.
-- `DATABASE_SSL=true` only if your PostgreSQL provider requires TLS and its connection string does not already specify SSL.
+- `DATABASE_SSL=true` only if your PostgreSQL provider requires TLS and its connection string does not already specify SSL. Apply the variables to the Production environment and redeploy.
 
 The API creates the required application tables on its first request. Login and registration return a clear service-configuration error until the database and session secret are set. No Render service is required.
 
