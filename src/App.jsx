@@ -877,14 +877,23 @@ function Brand({onClick}){
 }
 
 function Friends(){
-  const names=['Sagar (Pandu)','Vivek','Sai Chavva','Sai Royal','Rahul','Sham','Vardhan','Veera','Kishore','Rohini','Bindu']
-  return <section className="friends-section section" aria-labelledby="friends-title">
-    <div className="container">
-      <span className="section-kicker">The people who make every journey special</span>
-      <h2 id="friends-title" className="bubble-font">💕🥰🩵Friends United🩷💓❤️‍🔥</h2>
-      <ul className="friends-list">{names.map(name=><li className="bubble-font" key={name}>{name}</li>)}</ul>
-    </div>
-  </section>
+  const cloudSparkNames=['Venkata Sai Royal','Venkata Sai Chavva','Venkata Kishore','Venkata Nandini','Sai Charan','Chathurya']
+  const friendsNames=['Sagar (Pandu)','Vivek','Sai Chavva','Sai Royal','Rahul','Sham','Vardhan','Veera','Kishore','Rohini','Bindu']
+  return <>
+    <section className="cloud-spark-section section" aria-labelledby="cloud-spark-title">
+      <div className="container">
+        <h2 id="cloud-spark-title" className="friends-brand-heading bubble-font">Cloud Spark<span aria-hidden="true">⚡</span></h2>
+        <ul className="friends-list">{cloudSparkNames.map(name=><li className="bubble-font" key={name}>{name}</li>)}</ul>
+      </div>
+    </section>
+    <section className="friends-section section" aria-labelledby="friends-title">
+      <div className="container">
+        <span className="section-kicker">The people who make every journey special</span>
+        <h2 id="friends-title" className="friends-title bubble-font">💕🥰🩵Friends United🩷💓❤️‍🔥</h2>
+        <ul className="friends-list">{friendsNames.map(name=><li className="bubble-font" key={name}>{name}</li>)}</ul>
+      </div>
+    </section>
+  </>
 }
 
 function Restaurants(){

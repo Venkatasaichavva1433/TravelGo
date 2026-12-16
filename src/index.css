@@ -129,9 +129,14 @@ button { cursor: pointer; }
 .testimonial-grid article > div:last-child div { display:flex; flex-direction:column; }
 .testimonial-grid strong { font-size:12px; }
 .testimonial-grid small { color:#96a3ae; font-size:10px; margin-top:3px; }
-.friends-section { background:linear-gradient(135deg,#f9f4fa,#edf9fc 55%,#fff7f2); text-align:center; padding-top:82px; padding-bottom:84px; }
+.friends-section, .cloud-spark-section { text-align:center; padding-top:82px; padding-bottom:84px; }
+.friends-section { background:linear-gradient(135deg,#f9f4fa,#edf9fc 55%,#fff7f2); }
+.cloud-spark-section { background:linear-gradient(135deg,#eaf7fb,#f9f4fa 55%,#fff7f2); }
 .friends-section .section-kicker { color:#8d82a6; }
-.friends-section h2 { margin:0; color:#507a91; font-size:clamp(25px,4vw,38px); line-height:1.25; text-shadow:0 2px 12px rgba(139,192,212,.2); }
+.friends-section h2, .cloud-spark-section h2 { margin:0; color:#507a91; line-height:1.25; text-shadow:0 2px 12px rgba(139,192,212,.2); }
+.cloud-spark-section .friends-brand-heading { font-size:clamp(29px,4vw,42px); }
+.friends-brand-heading span { color:#e7a536; display:inline-block; margin-left:5px; text-shadow:0 0 8px rgba(255,200,56,.55); }
+.friends-section .friends-title { font-size:clamp(24px,3.5vw,36px); }
 .friends-list { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; list-style:none; margin:30px auto 0; padding:0; max-width:860px; }
 .friends-list li { min-width:138px; border:1px solid #e1edf0; border-radius:24px; background:rgba(255,255,255,.85); color:#567b91; padding:10px 18px; box-shadow:0 5px 16px rgba(72,119,141,.07); }
 
