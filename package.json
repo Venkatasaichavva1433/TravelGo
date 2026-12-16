@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,green \"npm run dev:api\" \"vite --host 127.0.0.1 --bypass-lock\"",
-    "dev:api": "node --watch server/index.js",
+    "dev:api": "node --watch --watch-path=server server/index.js",
     "start": "node server/index.js",
     "build": "vite build",
     "lint": "oxlint",

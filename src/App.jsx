@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './index.css'
+import indiaStatesDistricts from './data/india-states-districts.json'
 
 const destinations = [
   { name:'Goa', location:'Goa, India', image:'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=90', price:18500, description:'Golden beaches, vibrant culture and unforgettable sunsets.', season:'Oct–Mar', type:'Beach' },
@@ -39,10 +40,12 @@ const destinations = [
   { name:'Gangtok', location:'Sikkim, India', image:'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&fit=crop&w=1200&q=90', price:23800, description:'Monasteries, mountain roads and Himalayan panoramas.', season:'Mar–Jun', type:'Mountain' },
   { name:'Guwahati', location:'Assam, India', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=90', price:17600, description:'River scenery, temples and the gateway to Northeast India.', season:'Oct–Apr', type:'Nature' },
   { name:'Shillong', location:'Meghalaya, India', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=90', price:21400, description:'Waterfalls, pine forests and beautiful hilltop viewpoints.', season:'Sep–May', type:'Nature' },
-  { name:'Pondicherry', location:'Tamil Nadu, India', image:'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=90', price:15800, description:'French streets, peaceful beaches and relaxed coastal cafés.', season:'Oct–Mar', type:'Beach' },
+  { name:'Puducherry', location:'Puducherry, India', image:'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=90', price:15800, description:'French streets, peaceful beaches and relaxed coastal cafés.', season:'Oct–Mar', type:'Beach' },
 ]
 
 const additionalPlaces = [
+  ['Raipur','Chhattisgarh','City'],['Bilaspur','Chhattisgarh','Nature'],
+  ['Daman','Dadra and Nagar Haveli and Daman and Diu','Beach'],['Silvassa','Dadra and Nagar Haveli and Daman and Diu','Nature'],
   ['Leh','Ladakh','Mountain'],['Nubra Valley','Ladakh','Mountain'],['Pangong Lake','Ladakh','Nature'],['Kargil','Ladakh','Heritage'],
   ['Gulmarg','Jammu & Kashmir','Mountain'],['Pahalgam','Jammu & Kashmir','Nature'],['Sonamarg','Jammu & Kashmir','Mountain'],['Jammu','Jammu & Kashmir','Pilgrimage'],
   ['Dharamshala','Himachal Pradesh','Nature'],['Spiti Valley','Himachal Pradesh','Mountain'],['Kasol','Himachal Pradesh','Nature'],['Dalhousie','Himachal Pradesh','Mountain'],['Kullu','Himachal Pradesh','Mountain'],['Tirthan Valley','Himachal Pradesh','Nature'],
@@ -75,6 +78,7 @@ const destinationImages={
 
 destinations.push(...additionalPlaces.map(([name,state,type])=>({
   name,
+  state,
   location:`${state}, India`,
   image:destinationImages[type],
   price:null,
@@ -82,6 +86,44 @@ destinations.push(...additionalPlaces.map(([name,state,type])=>({
   season:'Check local conditions',
   type,
 })))
+
+const regionAliases={
+  'Andaman & Nicobar Islands':'Andaman and Nicobar Islands',
+  'Jammu & Kashmir':'Jammu and Kashmir',
+  'National Capital Territory':'Delhi',
+}
+
+function destinationRegion(item){
+  const region=item.state||item.location.split(',').map(part=>part.trim()).filter(part=>part&&part!=='India').pop()||''
+  return regionAliases[region]||region
+}
+
+function destinationInputValue(item){
+  const region=destinationRegion(item)
+  return item.name.toLowerCase()===region.toLowerCase()?item.name:`${item.name}, ${region}`
+}
+
+indiaStatesDistricts.forEach(({state,districts})=>{
+  districts.forEach(name=>{
+    const existing=destinations.find(item=>item.name.toLowerCase()===name.toLowerCase()&&destinationRegion(item)===state)
+    if(existing){
+      existing.district=true
+      existing.state=state
+      return
+    }
+    destinations.push({
+      name,
+      state,
+      location:`${name}, ${state}, India`,
+      image:destinationImages.Nature,
+      price:null,
+      description:`Explore ${name} district in ${state}. Check official local information before travelling.`,
+      season:'Check local conditions',
+      type:'District',
+      district:true,
+    })
+  })
+})
 
 const hotels = [
   { name:'Azure Sands Resort', location:'Calangute, Goa', rating:'4.8', price:6200, image:'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85' },
@@ -140,6 +182,39 @@ const flightSeatOptions = [
   'Aisle',
   'Over the Wing',
 ]
+
+const internationalAirports=[
+  {city:'Delhi',code:'DEL',name:'Indira Gandhi International Airport'},
+  {city:'Mumbai',code:'BOM',name:'Chhatrapati Shivaji Maharaj International Airport'},
+  {city:'Bengaluru',code:'BLR',name:'Kempegowda International Airport'},
+  {city:'Hyderabad',code:'HYD',name:'Rajiv Gandhi International Airport'},
+  {city:'Chennai',code:'MAA',name:'Chennai International Airport'},
+  {city:'Kolkata',code:'CCU',name:'Netaji Subhas Chandra Bose International Airport'},
+  {city:'Kochi',code:'COK',name:'Cochin International Airport'},
+  {city:'Ahmedabad',code:'AMD',name:'Sardar Vallabhbhai Patel International Airport'},
+  {city:'Goa - Dabolim',code:'GOI',name:'Dabolim Airport'},
+  {city:'Goa - Mopa',code:'GOX',name:'Manohar International Airport'},
+  {city:'Thiruvananthapuram',code:'TRV',name:'Thiruvananthapuram International Airport'},
+  {city:'Kozhikode',code:'CCJ',name:'Calicut International Airport'},
+  {city:'Mangaluru',code:'IXE',name:'Mangaluru International Airport'},
+  {city:'Pune',code:'PNQ',name:'Pune International Airport'},
+  {city:'Lucknow',code:'LKO',name:'Chaudhary Charan Singh International Airport'},
+  {city:'Amritsar',code:'ATQ',name:'Sri Guru Ram Dass Jee International Airport'},
+  {city:'Jaipur',code:'JAI',name:'Jaipur International Airport'},
+  {city:'Guwahati',code:'GAU',name:'Lokpriya Gopinath Bordoloi International Airport'},
+  {city:'Tiruchirappalli',code:'TRZ',name:'Tiruchirappalli International Airport'},
+  {city:'Madurai',code:'IXM',name:'Madurai Airport'},
+  {city:'Coimbatore',code:'CJB',name:'Coimbatore International Airport'},
+  {city:'Bhubaneswar',code:'BBI',name:'Biju Patnaik International Airport'},
+]
+
+function airportValue(airport){
+  return `${airport.city} (${airport.code})`
+}
+
+function findInternationalAirport(value){
+  return internationalAirports.find(airport=>airportValue(airport).toLowerCase()===value.trim().toLowerCase())
+}
 
 function Icon({ name, size=20 }) {
   const icons={
@@ -266,7 +341,7 @@ function TravellerApp(){
   const [ticketBooking,setTicketBooking]=useState(null)
   const [user,setUser]=useState(null)
   const [accountReady,setAccountReady]=useState(false)
-  const [filters,setFilters]=useState({ type:'All', budget:'All' })
+  const [filters,setFilters]=useState({ type:'All', budget:'All', region:'All states & UTs' })
   const [checklist,setChecklist]=useState(()=>JSON.parse(localStorage.getItem('travelgo-checklist')||'[true,false,false,false,false]'))
   const [selectedDestination,setSelectedDestination]=useState(null)
   const [nearbyLocationQuery,setNearbyLocationQuery]=useState('')
@@ -345,9 +420,9 @@ function TravellerApp(){
   const filtered=useMemo(()=>{
     const rawQuery=query.trim()
     const text=rawQuery.toLowerCase()
-    const matches=destinations.filter(d=>!text||`${d.name} ${d.location} ${d.description}`.toLowerCase().includes(text))
-    const filteredMatches=matches.filter(d=>(filters.type==='All'||d.type===filters.type)&&(filters.budget==='All'||d.price==null||(filters.budget==='Low'?d.price<15000:filters.budget==='Medium'?d.price>=15000&&d.price<22000:d.price>=22000)))
-    if(!matches.length&&rawQuery&&filters.type==='All'&&filters.budget==='All'){
+    const matches=destinations.filter(d=>!text||`${d.name} ${d.location} ${d.description} ${destinationRegion(d)}`.toLowerCase().includes(text))
+    const filteredMatches=matches.filter(d=>(filters.type==='All'||d.type===filters.type)&&(filters.budget==='All'||d.price==null||(filters.budget==='Low'?d.price<15000:filters.budget==='Medium'?d.price>=15000&&d.price<22000:d.price>=22000))&&(filters.region==='All states & UTs'||destinationRegion(d)===filters.region))
+    if(!matches.length&&rawQuery&&filters.type==='All'&&filters.budget==='All'&&filters.region==='All states & UTs'){
       return [{
         name:rawQuery,
         location:`${rawQuery}, India`,
@@ -411,7 +486,7 @@ function TravellerApp(){
     <>
       <header className={`nav-wrap ${view!=='home'?'nav-solid':''}`}>
         <nav className="navbar container" aria-label="Main navigation">
-          <button className="brand" onClick={()=>navigate('home')}><span className="brand-mark"><Icon name="compass" size={23}/></span><span>Travel<span>Go</span></span></button>
+          <Brand onClick={()=>navigate('home')}/>
           <button className="menu-button" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Toggle navigation"><Icon name={menuOpen?'close':'menu'}/></button>
           <div className={`nav-links ${menuOpen?'open':''}`}>
             {[
@@ -431,7 +506,7 @@ function TravellerApp(){
       {view==='restaurants'&&<Restaurants/>}
       {view==='sports'&&<Sports openBooking={openBooking} travelDate={travelDate} setTravelDate={setTravelDate}/>}
       {view==='guidelines'&&<Guidelines checklist={checklist} setChecklist={setChecklist} notify={notify}/>}
-      {view==='hotels'&&<Hotels openBooking={openBooking} routeSearched={routeSearched} inventory={inventory}/>}
+      {view==='hotels'&&<Hotels openBooking={openBooking} initialLocation={destination} inventory={inventory}/>}
       {view==='dashboard'&&<Dashboard user={user} bookings={bookings} favorites={favorites} navigate={navigate} logout={logout} setAuthOpen={setAuthOpen}/>}
       {view==='home'&&<Footer navigate={navigate} notify={notify}/>}
       {view!=='home'&&<CompactFooter navigate={navigate}/>}
@@ -476,7 +551,8 @@ function TravellerApp(){
             <span className="section-kicker">{routeSearched?`Sample availability from ${origin}`:'Travel information'}</span>
             <h2>{selectedDestination.name} travel options</h2>
             <p>{selectedDestination.location} · {selectedDestination.season} · Demo inventory</p>
-            <button className="destination-nearby-button" onClick={()=>{setNearbyLocationQuery(selectedDestination.name);setSelectedDestination(null);navigate('nearby')}}><Icon name="pin" size={16}/> Find nearby places in {selectedDestination.name}</button>
+            <button className="destination-nearby-button" onClick={()=>{setNearbyLocationQuery(`${destinationInputValue(selectedDestination)}, India`);setSelectedDestination(null);navigate('nearby')}}><Icon name="pin" size={16}/> Find nearby places in {selectedDestination.name}</button>
+            <button className="destination-nearby-button" onClick={()=>{setDestination(destinationInputValue(selectedDestination));setSelectedDestination(null);setRouteSearched(false);navigate('transport')}}><Icon name="arrow" size={16}/> Plan bus, train or flight</button>
             {routeSearched?<div className="availability-ticket-grid">
               {[
                 ['🚌','Bus','VJ Travels / 12 seats','₹1,180'],
@@ -488,7 +564,7 @@ function TravellerApp(){
                 <strong>{price}</strong>
                 <button onClick={()=>{setSelectedDestination(null);openBooking({name:`${label} to ${selectedDestination.name}`,location:`${origin} to ${selectedDestination.name}`,price:Number(price.replace(/[^\d]/g,'')),kind:`${label} booking`})}}>Select</button>
               </article>)}
-            </div>:<p className="fare-gate">Enter your starting city, destination and traveller count from the home page to view fares.</p>}
+            </div>:<p className="fare-gate">Choose your starting point and travel mode on the Transport page to see sample fares.</p>}
           </div>
         </div>
       </div>}
@@ -785,7 +861,30 @@ function Home({navigate}){
     </section>
     <Why/>
     <Testimonials/>
+    <Friends/>
   </>
+}
+
+function Brand({onClick}){
+  return <button type="button" className="brand" onClick={onClick} aria-label="TravelGo — Experience, not just travel">
+    <img className="brand-mark" src="/travelgo-mark.png" alt=""/>
+    <span className="brand-copy">
+      <strong>TravelGo</strong>
+      <small>Experience, not just travel</small>
+      <span className="brand-spark bubble-font">Cloud Spark<span aria-hidden="true">⚡</span></span>
+    </span>
+  </button>
+}
+
+function Friends(){
+  const names=['Sagar (Pandu)','Vivek','Sai Chavva','Sai Royal','Rahul','Sham','Vardhan','Veera','Kishore','Rohini','Bindu']
+  return <section className="friends-section section" aria-labelledby="friends-title">
+    <div className="container">
+      <span className="section-kicker">The people who make every journey special</span>
+      <h2 id="friends-title" className="bubble-font">💕🥰🩵Friends United🩷💓❤️‍🔥</h2>
+      <ul className="friends-list">{names.map(name=><li className="bubble-font" key={name}>{name}</li>)}</ul>
+    </div>
+  </section>
 }
 
 function Restaurants(){
@@ -806,7 +905,7 @@ function Restaurants(){
       <div className="restaurant-intro"><span className="section-kicker">Explore where you are going</span><h2>Find a table worth travelling for.</h2><p>Search restaurants, cafés and local favourites in your destination. Results open in Maps so you can check current listings, hours and directions.</p></div>
       <form className="restaurant-search" onSubmit={search}>
         <label htmlFor="restaurant-destination">Destination</label>
-        <div><Icon name="pin" size={18}/><input id="restaurant-destination" list="restaurant-cities" value={destination} onChange={event=>setDestination(event.target.value)} placeholder="Enter a city or destination" required/><datalist id="restaurant-cities">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist></div>
+        <div><Icon name="pin" size={18}/><input id="restaurant-destination" list="restaurant-cities" value={destination} onChange={event=>setDestination(event.target.value)} placeholder="Enter a city or destination" required/><datalist id="restaurant-cities">{destinations.map(item=><option key={`${item.name}-${destinationRegion(item)}`} value={destinationInputValue(item)}/>)}</datalist></div>
         <button className="primary-button" type="submit"><Icon name="search" size={17}/> Find restaurants</button>
       </form>
       {searched?<section className="restaurant-results" aria-live="polite">
@@ -844,20 +943,35 @@ function DestinationCard({item,favorites,toggleFavorite,setSelectedDestination})
 }
 
 function Explore({filtered,query,setQuery,filters,setFilters,favorites,toggleFavorite,setSelectedDestination,origin,setOrigin,destination,setDestination,travelDate,setTravelDate,searchRoute,setRouteSearched}){
+  const [page,setPage]=useState(0)
+  const pageSize=12
+  const pageCount=Math.ceil(filtered.length/pageSize)
+  const pageResults=filtered.slice(page*pageSize,(page+1)*pageSize)
+  const regions=indiaStatesDistricts.map(({state})=>state).sort((a,b)=>a.localeCompare(b))
   return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Find your next story</span><h1>Explore destinations</h1></div></section><div className="container content-section">
-    <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
+    <datalist id="india-cities-explore">{destinations.map(item=><option key={`${item.name}-${destinationRegion(item)}`} value={destinationInputValue(item)}/>)}</datalist>
     <form className="explore-route-search" onSubmit={event=>{event.preventDefault();searchRoute()}}>
       <label><span className="bubble-font">From</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={origin} onChange={event=>{setOrigin(event.target.value);setRouteSearched(false)}} placeholder="Starting city" required/></div></label>
       <label><span className="bubble-font">To / Destination</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={destination} onChange={event=>{setDestination(event.target.value);setRouteSearched(false)}} placeholder="Where are you going?" required/></div></label>
       <label>Travel date<div><Icon name="calendar" size={16}/><input type="date" value={travelDate} onChange={event=>setTravelDate(event.target.value)} required/></div></label>
       <button className="primary-button" type="submit"><Icon name="search" size={18}/> Find trips</button>
     </form>
-    <div className="filter-bar"><label><Icon name="search" size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} list="india-cities-explore" placeholder="Search Indian cities and places"/></label><select value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option>All</option><option>Beach</option><option>Mountain</option><option>Nature</option><option>Heritage</option><option>Pilgrimage</option><option>City</option></select><select value={filters.budget} onChange={e=>setFilters({...filters,budget:e.target.value})}><option>All</option><option>Low</option><option>Medium</option><option>High</option></select></div>{filtered.length?<div className="destination-grid">{filtered.map(item=><DestinationCard key={item.name} item={item} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination}/>)}</div>:<div className="empty-state">No destinations match your filters.</div>}</div></main>
+    <div className="filter-bar">
+      <label><Icon name="search" size={17}/><input value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}} list="india-cities-explore" placeholder="Search Indian cities and districts"/></label>
+      <select aria-label="Filter by travel type" value={filters.type} onChange={event=>{setFilters({...filters,type:event.target.value});setPage(0)}}><option>All</option><option>Beach</option><option>Mountain</option><option>Nature</option><option>Heritage</option><option>Pilgrimage</option><option>City</option><option>District</option></select>
+      <select aria-label="Filter by budget" value={filters.budget} onChange={event=>{setFilters({...filters,budget:event.target.value});setPage(0)}}><option>All</option><option>Low</option><option>Medium</option><option>High</option></select>
+      <select aria-label="Filter by state or union territory" value={filters.region} onChange={event=>{setFilters({...filters,region:event.target.value});setPage(0)}}><option>All states &amp; UTs</option>{regions.map(name=><option key={name}>{name}</option>)}</select>
+    </div>
+    <div className="availability-heading"><div><span className="section-kicker">India travel directory</span><h2>{filters.region==='All states & UTs'?'Cities, districts & places':filters.region}</h2></div><span className="demo-label">{filtered.length} places</span></div>
+    {pageResults.length?<div className="destination-grid">{pageResults.map(item=><DestinationCard key={`${item.name}-${destinationRegion(item)}`} item={item} favorites={favorites} toggleFavorite={toggleFavorite} setSelectedDestination={setSelectedDestination}/>)}</div>:<div className="empty-state">No destinations match your filters.</div>}
+    {pageCount>1&&<nav className="nearby-pagination" aria-label="Destination pages"><button disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}>Previous</button><span>Showing {page*pageSize+1}–{Math.min((page+1)*pageSize,filtered.length)} of {filtered.length}</span><button disabled={page+1>=pageCount} onClick={()=>setPage(value=>Math.min(pageCount-1,value+1))}>Next</button></nav>}
+  </div></main>
 }
 
 function Transport({openBooking,notify,origin,destination,travellers,setOrigin,setDestination,setTravellers,routeSearched,setRouteSearched,inventory}){
   const [mode,setMode]=useState('Flight')
   const [seatType,setSeatType]=useState('')
+  const [flightError,setFlightError]=useState('')
   const [from,setFrom]=useState(origin)
   const [to,setTo]=useState(destination)
   const [passengers,setPassengers]=useState(travellers)
@@ -882,11 +996,20 @@ function Transport({openBooking,notify,origin,destination,travellers,setOrigin,s
       {name:'Vistara UK 890',detail:'Premium economy · 6 seats left',time:'18:15 – 19:45',duration:'1h 30m',price:5760,available:6},
     ],
   }
-  const exactInventory=inventory.filter(item=>item.type===mode&&item.origin?.trim().toLowerCase()===from.trim().toLowerCase()&&item.destination?.trim().toLowerCase()===to.trim().toLowerCase())
+  const fromAirport=mode==='Flight'?findInternationalAirport(from):null
+  const toAirport=mode==='Flight'?findInternationalAirport(to):null
+  const inventoryOrigin=mode==='Flight'?fromAirport?.city:from
+  const inventoryDestination=mode==='Flight'?toAirport?.city:to
+  const exactInventory=inventory.filter(item=>item.type===mode&&item.origin?.trim().toLowerCase()===inventoryOrigin?.trim().toLowerCase()&&item.destination?.trim().toLowerCase()===inventoryDestination?.trim().toLowerCase())
   const results=exactInventory.length?exactInventory.map(item=>({name:item.name,detail:`${item.available} seats available${item.schedule?` · ${item.schedule}`:''}`,time:item.schedule||'Schedule not listed',duration:'See operator',price:Number(item.price),available:Number(item.available)})):availability[mode]
 
   const search=(event)=>{
     event.preventDefault()
+    if(mode==='Flight'&&(!findInternationalAirport(from)||!findInternationalAirport(to))){
+      setFlightError('Choose both airports from the international-airport suggestions.')
+      return
+    }
+    setFlightError('')
     setOrigin(from)
     setDestination(to)
     setTravellers(passengers)
@@ -899,15 +1022,18 @@ function Transport({openBooking,notify,origin,destination,travellers,setOrigin,s
   return <main className="inner-page">
     <section className="page-hero compact"><div><span className="eyebrow">Book your journey</span><h1>Buses, trains & flights</h1></div></section>
     <div className="container content-section">
-      <div className="transport-tabs">{['Bus','Train','Flight'].map(item=><button className={mode===item?'active':''} key={item} onClick={()=>setMode(item)}>{item==='Bus'?'🚌':item==='Train'?'🚆':'✈️'} {item}</button>)}</div>
+      <div className="transport-tabs">{['Bus','Train','Flight'].map(item=><button className={mode===item?'active':''} key={item} onClick={()=>{setMode(item);setSearched(false);setShowRouteSearch(true);setRouteSearched(false);setFlightError('')}}>{item==='Bus'?'🚌':item==='Train'?'🚆':'✈️'} {item}</button>)}</div>
       {(!searched||showRouteSearch)&&<form className="transport-search" onSubmit={search}>
-        <label><span className="bubble-font">Leaving from</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={from} onChange={e=>{setFrom(e.target.value);setOrigin(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
-        <label><span className="bubble-font">Going to</span><div><Icon name="pin" size={16}/><input list="india-cities-explore" value={to} onChange={e=>{setTo(e.target.value);setDestination(e.target.value);setSearched(false);setRouteSearched(false)}} required/></div></label>
+        <label><span className="bubble-font">{mode==='Flight'?'Departure airport':'Leaving from'}</span><div><Icon name="pin" size={16}/><input list={mode==='Flight'?'international-airports':'india-cities-explore'} value={from} onChange={e=>{setFrom(e.target.value);setOrigin(e.target.value);setSearched(false);setRouteSearched(false);setFlightError('')}} required placeholder={mode==='Flight'?'Select an international airport':'City or district'}/></div></label>
+        <label><span className="bubble-font">{mode==='Flight'?'Arrival airport':'Going to'}</span><div><Icon name="pin" size={16}/><input list={mode==='Flight'?'international-airports':'india-cities-explore'} value={to} onChange={e=>{setTo(e.target.value);setDestination(e.target.value);setSearched(false);setRouteSearched(false);setFlightError('')}} required placeholder={mode==='Flight'?'Select an international airport':'City or district'}/></div></label>
         <label>Travellers<div><Icon name="users" size={16}/><select value={passengers} onChange={e=>{setPassengers(e.target.value);setTravellers(e.target.value);setSearched(false);setRouteSearched(false)}}>{[1,2,3,4,5,6].map(count=><option key={count} value={String(count)}>{count}</option>)}</select></div></label>
         <button className="primary-button" type="submit">Check availability</button>
       </form>}
+      {flightError&&<p className="form-error" role="alert">{flightError}</p>}
       {searched&&!showRouteSearch&&<button className="route-edit-button" type="button" onClick={()=>setShowRouteSearch(true)}>Edit search details</button>}
-      <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
+      <datalist id="india-cities-explore">{destinations.map(item=><option key={`${item.name}-${destinationRegion(item)}`} value={destinationInputValue(item)}/>)}</datalist>
+      <datalist id="international-airports">{internationalAirports.map(airport=><option key={airport.code} value={airportValue(airport)} label={airport.name}/>)}</datalist>
+      {mode==='Flight'&&<p className="airport-note">Flight searches are limited to major Indian international airports. These fares are demonstration listings, not live schedules.</p>}
       {searched&&!showRouteSearch&&<div className="transport-route-summary" aria-label="Selected route">
         <div><small className="bubble-font">From</small><strong>{from}</strong></div>
         <Icon name="arrow" size={18}/>
@@ -1050,11 +1176,11 @@ function Nearby({initialLocation=''}){
     <div className="container content-section">
       {initialLocation&&<p className="nearby-destination-note">Nearby places within 5 km of {location||initialLocation}. Filter by category or search another area below.</p>}
       <form className="nearby-toolbar" onSubmit={event=>{event.preventDefault();void find()}}>
-        <label><Icon name="pin" size={18}/><input aria-label="City or area" value={location} onChange={e=>setLocation(e.target.value)} list="india-cities-explore" placeholder="Enter city or area"/></label>
+        <label><Icon name="pin" size={18}/><input aria-label="City or area" value={location} onChange={e=>setLocation(e.target.value)} list="nearby-india-locations" placeholder="Enter city or district"/></label>
         <button type="button" onClick={useGPS} disabled={loading}>Use my location</button>
         <button type="submit" className="primary-button" disabled={loading}>{loading?'Searching…':'Search nearby'}</button>
       </form>
-      <datalist id="india-cities-explore">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist>
+      <datalist id="nearby-india-locations">{destinations.map(item=><option key={`${item.name}-${destinationRegion(item)}`} value={`${destinationInputValue(item)}, India`}/>)}</datalist>
       <div className="category-tabs">{categories.map(item=><button className={category===item?'active':''} key={item} onClick={()=>{setCategory(item);setPage(0)}}>{item}</button>)}</div>
       <div className="nearby-results-heading"><strong aria-live="polite">{loading?'Finding nearby places…':fallbackUrl?'Browse places near your location':`${visiblePlaces.length} places found within 5 km`}</strong><span>OpenStreetMap data; coverage varies · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© contributors</a></span></div>
       {searchNotice&&<div className="nearby-notice" role="status">{searchNotice}{fallbackUrl&&<> <a href={fallbackUrl} target="_blank" rel="noreferrer">Open all nearby places on Google Maps</a></>}</div>}
@@ -1075,13 +1201,44 @@ function Guidelines({checklist,setChecklist,notify}){
   return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Travel with confidence</span><h1>Smart Travel Guidelines</h1></div></section><div className="container content-section"><div className="guidelines-layout page-guidelines"><div><span className="section-kicker">Before travelling</span><h2>Prepare for every step</h2><p>Keep your documents, transport, accommodation and emergency information organised before departure.</p><div className="progress-card"><div><strong>{completed} of {tasks.length} complete</strong><span>{Math.round(completed/tasks.length*100)}%</span></div><progress value={completed} max={tasks.length}/></div></div><div className="checklist">{tasks.map((task,index)=><button key={task} className={checklist[index]?'done':''} onClick={()=>toggle(index)}><span>{checklist[index]?'✓':index+1}</span><strong>{task}</strong></button>)}</div></div><div className="guide-steps"><article><span>A</span><div><h3>Before Travelling</h3><p>Carry valid ID, tickets, hotel details, weather essentials and an approximate budget.</p></div></article><article><span>B</span><div><h3>How to Reach</h3><p>Check the nearest airport, railway station or bus terminal before choosing transport.</p></div></article><article><span>C</span><div><h3>After Reaching</h3><p>Confirm hotel check-in, local transport, parking and nearby services.</p></div></article><article><span>D</span><div><h3>Safety & Return</h3><p>Follow local rules, avoid unsafe night travel and verify your return plans.</p></div></article></div><button className="primary-button guide-download" onClick={()=>notify('PDF guide prepared for download — connect a PDF library for export')}>Download Travel Guide</button></div></main>
 }
 
-function Hotels({openBooking,routeSearched,inventory}){
-  const [location,setLocation]=useState('')
+function Hotels({openBooking,initialLocation='',inventory}){
+  const [location,setLocation]=useState(initialLocation)
   const [maxPrice,setMaxPrice]=useState(7000)
   const savedHotels=inventory.filter(item=>item.type==='Hotel')
-  const hotelOptions=savedHotels.length?savedHotels.map(item=>({name:item.name,location:item.location,rating:'Admin listed',price:Number(item.price),available:item.available,image:'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85',adminListed:true})):hotels
+  const hotelOptions=[
+    ...savedHotels.map(item=>({name:item.name,location:item.location,rating:'Admin listed',price:Number(item.price),available:item.available,image:'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85',adminListed:true})),
+    ...hotels,
+  ]
   const visible=hotelOptions.filter(h=>h.price<=maxPrice&&(!location||h.location.toLowerCase().includes(location.toLowerCase())))
-  return <main className="inner-page"><section className="page-hero compact"><div><span className="eyebrow">Stay comfortably</span><h1>Hotels & Stays</h1></div></section><div className="container content-section">{routeSearched?<><div className="hotel-filters"><label><Icon name="pin" size={17}/><input value={location} onChange={e=>setLocation(e.target.value)} list="hotel-cities" placeholder="Choose an Indian city"/></label><datalist id="hotel-cities">{destinations.map(item=><option key={item.name} value={item.name}/>)}</datalist><label>Maximum price <strong>₹{maxPrice.toLocaleString('en-IN')}</strong><input type="range" min="3000" max="7000" step="200" value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}/></label></div><div className="availability-heading"><div><span className="section-kicker">Available stays</span><h2>{location||'Popular destinations'}</h2></div><span className="demo-label">{visible.length} hotels available</span></div><div className="hotel-grid">{visible.length?visible.map(h=><article className="hotel-card" key={h.name}><div className="hotel-image"><img src={h.image} alt={h.name}/><span>{h.available?`${h.available} rooms available`:h.price>6000?'Only 3 rooms left':h.price>5000?'Only 4 rooms left':'Only 6 rooms left'}</span></div><div><div className="rating">★ {h.rating} · {h.adminListed?'Admin listed':'Free cancellation'}</div><h3>{h.name}</h3><p><Icon name="pin" size={14}/>{h.location}</p><div className="package-footer"><div><small>Per night</small><strong>{money(h.price)}</strong></div><button onClick={()=>openBooking({...h,kind:'Hotel',pricePerNight:h.price,availableSeats:h.available|| (h.price>6000?3:h.price>5000?4:6)})}>Select Rooms</button></div></div></article>):<div className="empty-state">No sample hotels match this city and budget.</div>}</div></>:<div className="empty-state fare-gate">Set your route and traveller count from the home page before viewing accommodation rates.</div>}</div></main>
+  const normalizedLocation=location.trim().toLowerCase()
+  const requestedPlace=destinations.find(item=>[item.name,`${item.name}, ${destinationRegion(item)}`,item.location].some(value=>value.toLowerCase()===normalizedLocation))
+  const stays=visible.length||!requestedPlace?visible:[{
+    name:`${requestedPlace.name} Demo Stay`,
+    location:`${requestedPlace.name}, ${destinationRegion(requestedPlace)}, India`,
+    rating:'Demo',
+    price:3900,
+    available:4,
+    image:hotels[0].image,
+    demoListing:true,
+  }]
+  return <main className="inner-page">
+    <section className="page-hero compact"><div><span className="eyebrow">Stay comfortably</span><h1>Hotels & Stays</h1></div></section>
+    <div className="container content-section">
+      <div className="hotel-filters">
+        <label><Icon name="pin" size={17}/><input aria-label="City, district or state" value={location} onChange={event=>setLocation(event.target.value)} list="hotel-cities" placeholder="Choose a city or district"/></label>
+        <datalist id="hotel-cities">{destinations.map(item=><option key={`${item.name}-${destinationRegion(item)}`} value={destinationInputValue(item)}/>)}</datalist>
+        <label>Maximum price <strong>₹{maxPrice.toLocaleString('en-IN')}</strong><input type="range" min="3000" max="7000" step="200" value={maxPrice} onChange={event=>setMaxPrice(Number(event.target.value))}/></label>
+      </div>
+      <div className="availability-heading"><div><span className="section-kicker">Available stays</span><h2>{location||'Popular destinations'}</h2></div><span className="demo-label">{stays.length} hotels available</span></div>
+      <div className="hotel-grid">{stays.length?stays.map((hotel,index)=><article className="hotel-card" key={`${hotel.name}-${index}`}>
+        <div className="hotel-image"><img src={hotel.image} alt={hotel.name}/><span>{hotel.available?`${hotel.available} rooms available`:hotel.price>6000?'Only 3 rooms left':hotel.price>5000?'Only 4 rooms left':'Only 6 rooms left'}</span></div>
+        <div><div className="rating">★ {hotel.rating} · {hotel.adminListed?'Admin listed':hotel.demoListing?'Sample demo stay':'Sample listing'}</div><h3>{hotel.name}</h3><p><Icon name="pin" size={14}/>{hotel.location}</p>
+          <div className="package-footer"><div><small>Per night</small><strong>{money(hotel.price)}</strong></div><button onClick={()=>openBooking({...hotel,kind:'Hotel',pricePerNight:hotel.price,availableSeats:hotel.available||4})}>Select Rooms</button></div>
+        </div>
+      </article>):<div className="empty-state">No sample hotels match this city and budget.</div>}</div>
+      <p className="provider-note">Availability and rates are demo listings. Confirm directly with the hotel before travel; no payment is collected here.</p>
+    </div>
+  </main>
 }
 
 function Dashboard({user,bookings,favorites,navigate,logout,setAuthOpen}){
@@ -1217,10 +1374,10 @@ function Testimonials(){
 }
 
 function Footer({navigate,notify}){
-  return <footer><div className="container footer-grid"><div className="footer-brand"><div className="brand"><span className="brand-mark"><Icon name="compass" size={23}/></span><span>Travel<span>Go</span></span></div><p>Explore More. Travel Easy.<br/>Enjoy Every Journey.</p></div><div><h3>Explore</h3><button onClick={()=>navigate('explore')}>Destinations</button><button onClick={()=>navigate('hotels')}>Hotels</button><button onClick={()=>navigate('guidelines')}>Travel Guide</button></div><div><h3>Company</h3><button onClick={()=>navigate('nearby')}>Nearby Places</button><button onClick={()=>notify('Contact: hello@travelgo.in')}>Contact</button><a href="/admin">Admin</a></div><div className="newsletter"><h3>Travel inspiration</h3><p>Get new destination ideas in your inbox.</p><form onSubmit={e=>{e.preventDefault();notify('You are subscribed!')}}><input type="email" required placeholder="Your email address"/><button aria-label="Subscribe"><Icon name="arrow" size={18}/></button></form></div></div><div className="container footer-bottom"><span>© 2026 TravelGo. All rights reserved.</span><span>Made for memorable journeys</span></div></footer>
+  return <footer><div className="container footer-grid"><div className="footer-brand"><Brand onClick={()=>navigate('home')}/></div><div><h3>Explore</h3><button onClick={()=>navigate('explore')}>Destinations</button><button onClick={()=>navigate('hotels')}>Hotels</button><button onClick={()=>navigate('guidelines')}>Travel Guide</button></div><div><h3>Company</h3><button onClick={()=>navigate('nearby')}>Nearby Places</button><button onClick={()=>notify('Contact: hello@travelgo.in')}>Contact</button><a href="/admin">Admin</a></div><div className="newsletter"><h3>Travel inspiration</h3><p>Get new destination ideas in your inbox.</p><form onSubmit={e=>{e.preventDefault();notify('You are subscribed!')}}><input type="email" required placeholder="Your email address"/><button aria-label="Subscribe"><Icon name="arrow" size={18}/></button></form></div></div><div className="container footer-bottom"><span>© 2026 TravelGo. All rights reserved.</span><span>Made for memorable journeys</span></div></footer>
 }
 
 function CompactFooter({navigate}){
-  return <footer className="compact-footer"><div className="container"><button className="brand" onClick={()=>navigate('home')}><span className="brand-mark"><Icon name="compass" size={23}/></span><span>Travel<span>Go</span></span></button><span>Explore More. Travel Easy. Enjoy Every Journey.</span></div></footer>
+  return <footer className="compact-footer"><div className="container"><Brand onClick={()=>navigate('home')}/></div></footer>
 }
 
